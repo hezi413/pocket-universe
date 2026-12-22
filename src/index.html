@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no,viewport-fit=cover">
+<title>书页之间 · Pocket Universe</title>
+<style>/*STYLES*/</style></head>
+<body>
+<canvas id="sky"></canvas><canvas id="view" aria-label="两座悬浮的书岛。将下方的铅笔拖到两书之间。"></canvas>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3 6h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 10l6-4v12l-6-4"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.4 6 6 2.4-6 2.4L10 21l-2.4-6.2-6-2.4 6-2.4ZM19 2v6M16 5h6"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg viewBox="0 0 42 42"><defs><linearGradient id="planet" x2=".6" y2="1"><stop stop-color="#affcf2"/><stop offset="1" stop-color="#8272ff"/></linearGradient></defs><circle cx="21" cy="21" r="13.5" stroke="none" fill="url(#planet)"/><g transform="rotate(-30 21 21)"><path d="M8 16C-12 22 14 32 37 25Q46 21 34 16" stroke="#fff7ce" stroke-width="2.5"/></g><path d="m32 1 1.8 4 4.2 2-4.2 1.2L32 13l-1.5-4.8L26 7l4.5-2z" fill="#ffe89c" stroke="none"/></svg><span>Pocket Universe</span></div>
+<div class="controls">
+<button id="camera"><svg><use href="#cam"/></svg><span>实物模式</span></button>
+<button id="audio" title="开启声音" aria-label="开启声音"><svg><use href="#mute"/></svg></button>
+<button id="reset" title="重新开始 (R)" aria-label="重新开始"><svg><use href="#restart"/></svg></button>
+<button id="fullscreen" title="全屏 (F)" aria-label="切换全屏"><svg><use href="#full"/></svg></button>
+</div>
+</header>
+<main id="level"><div class="eyebrow">CHAPTER 01</div><h1>书页之间</h1></main>
+<div id="bubble">帮我搭座桥吧！</div>
+<div id="chev"><i></i><i></i></div>
+<footer>
+<div id="tray"><div class="tip"><svg><use href="#spark"/></svg><span role="status" id="status">拖动铅笔，连接两本书</span></div><button id="auto">自动搭桥</button></div>
+<div class="keys">拖动放置　 ·　 滚轮旋转　 ·　 空格键自动搭桥</div>
+</footer>
+<section id="sensor" hidden>
+<div class="row"><strong>实物搭桥</strong><button id="close" aria-label="退出实物模式">×</button></div>
+<video id="video" muted autoplay playsinline hidden></video>
+<canvas id="feed" width="400" height="300"></canvas>
+<p id="guide">固定镜头俯拍桌面，两本书左右摆放。使用颜色鲜艳、与背景反差明显的笔。</p>
+<div class="row"><button id="enable">开启摄像头</button><button id="calibrate" hidden>重新标定</button><button id="back">返回拖拽</button></div>
+<small>画面仅在本页处理，不上传、不保存。</small>
+</section>
+<div id="fail" hidden>正在唤醒小机器人…</div>
+<script>/*GAME*/</script></body></html>
