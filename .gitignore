@@ -1,0 +1,33 @@
+# Frontend
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+
+# Local vision data and downloaded weights
+captures/
+recordings/
+checkpoints/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.gguf
+
+# Local tools
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
