@@ -31,7 +31,7 @@ export function cameraControl(update){
           for(let k of [0,1]){ctx.beginPath();ctx.arc(d['x'+k],d['y'+k],7,0,7);ctx.stroke()}
         }
         guide(d.seen&&!shifted?'已连接两本书，请保持笔的位置。':'请让彩色笔杆连续可见，两端分别伸入两个框。可再次点选笔杆重新取色。')
-        update(true,{seen:d.seen&&!shifted,at:performance.now()})
+        update(true,{seen:d.seen&&!shifted,angle:Math.atan2(d.y1-d.y0,d.x1-d.x0)*.7,at:performance.now()})
       }
     }
     run=requestAnimationFrame(draw)

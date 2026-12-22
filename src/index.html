@@ -21,12 +21,23 @@
 <button id="fullscreen" title="全屏 (F)" aria-label="切换全屏"><svg><use href="#full"/></svg></button>
 </div>
 </header>
-<main id="level"><div class="eyebrow">CHAPTER 01</div><h1>书页之间</h1></main>
+<main id="level"><div class="eyebrow">CHAPTER 02</div><h1>星桥预演</h1></main>
+<nav id="predictions" aria-label="预演三种未来，点击聚焦轨迹">
+<button data-route="walk"><svg viewBox="0 0 24 24"><path d="M2 6h7q8 0 8 14m-4-4 4 4 4-4"/></svg><span>直走</span><b></b></button>
+<button data-route="jump"><svg viewBox="0 0 24 24"><path d="M2 18Q12-9 22 18m-6-2 6 2 1-6"/></svg><span>跳跃</span><b></b></button>
+<button data-route="bridge"><svg viewBox="0 0 24 24"><path d="M2 10h20M5 6v13M19 6v13M5 17q7-8 14 0"/></svg><span>搭桥</span><b></b></button>
+</nav>
+<aside id="tools">
+<button id="gravity" aria-pressed="false" title="切换重力 (G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.3"/><path d="M5 11c-10 8 1 8 10 3 7-4 10-9 3-7"/></svg><span>标准重力</span></button>
+<button id="show" aria-pressed="true" title="显示或隐藏预演 (V)"><svg viewBox="0 0 24 24"><path d="M1 12Q12-3 23 12Q12 27 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span>轨迹</span></button>
+</aside>
 <div id="bubble">帮我搭座桥吧！</div>
 <div id="chev"><i></i><i></i></div>
 <footer>
+<div id="metrics"></div>
 <div id="tray"><div class="tip"><svg><use href="#spark"/></svg><span role="status" id="status">拖动铅笔，连接两本书</span></div><button id="auto">自动搭桥</button></div>
-<div class="keys">拖动放置　 ·　 滚轮旋转　 ·　 空格键自动搭桥</div>
+<div class="keys">拖动书本或铅笔　 ·　 滚轮旋转　 ·　 点击路线单独预演　 ·　 G 切换重力　 ·　 空格执行</div>
+<div class="touchHint">拖动书本或笔 · 双指旋转 · 点按路线预演</div>
 </footer>
 <section id="sensor" hidden>
 <div class="row"><strong>实物搭桥</strong><button id="close" aria-label="退出实物模式">×</button></div>
