@@ -65,8 +65,8 @@ export function cameraControl(update){
     $('camera').setAttribute('aria-pressed','false')
     update(false,null)
   }
-  $('camera').onclick=()=>{
-    if(open){close();return}
+  function enter(){
+    if(open)return
     open=true;$('sensor').hidden=false
     ctx.fillStyle='#111934';ctx.fillRect(0,0,W,H)
     for(const x of [24,250]){
@@ -81,6 +81,7 @@ export function cameraControl(update){
     guide('镜头固定俯拍，两本书左右摆放。准备一支与书和桌面反差明显的彩色笔。开启后按提示标定。')
     update(true,null)
   }
+  $('camera').onclick=()=>open?close():enter()
   $('close').onclick=$('back').onclick=close
   $('calibrate').onclick=clear
   $('enable').onclick=async()=>{
@@ -103,4 +104,5 @@ export function cameraControl(update){
   }
   addEventListener('pagehide',close)
   addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()})
+  return {enter,close}
 }

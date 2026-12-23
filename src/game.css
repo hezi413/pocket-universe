@@ -121,3 +121,45 @@ button:disabled{cursor:default;opacity:.62}
  .controls button:not(#camera){min-width:32px;height:32px}
  #tools{bottom:2vh;left:2%}
 }
+
+/* Entry screen. The same canvas and sky stay mounted between modes. */
+body:not(.home) #landing,body:not(.home) .brand,
+.home :is(#home,#camera,#reset,#level,#predictions,#tools,#bubble,#chev,footer){display:none}
+#home{pointer-events:auto;gap:3px;padding-left:9px}
+#home svg{stroke-linecap:round}
+.home header{z-index:2}
+.home #view{pointer-events:none}
+#landing{position:absolute;inset:0;text-align:center;pointer-events:none}
+.intro{position:absolute;left:0;right:0;top:9.4%;text-shadow:0 4px 24px #29308e}
+.intro h1{display:inline-block;position:relative;margin:0;padding-left:.09em;font-weight:900;line-height:1.19;letter-spacing:.09em;font-size:clamp(40px,min(10vh,13vw),116px);color:#fffbea;text-shadow:0 .055em #9574d4,0 .115em .22em #17174f88}
+.intro h1::before,.intro h1::after{position:absolute;content:"";top:35%;width:.44em;height:.44em;background:linear-gradient(#fffac6,#ffbc59);clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)}
+.intro h1::before{left:-.56em}
+.intro h1::after{right:-.56em}
+.intro p{margin:clamp(8px,2.2vh,22px) 0 0;color:#efeaff;font-size:clamp(13px,min(2.22vh,3.5vw),22px);letter-spacing:.1em;font-weight:500}
+.modes{position:absolute;bottom:7.6%;left:50%;transform:translateX(-50%);display:flex;gap:clamp(14px,2vw,36px)}
+.modes button{pointer-events:auto;min-width:0;white-space:nowrap;width:clamp(185px,24vh,280px);height:clamp(48px,7.6vh,78px);font-size:clamp(16px,2.32vh,24px);gap:.6em;letter-spacing:.04em;border:1px solid #dfdfff85;box-shadow:0 5px 0 #151b48,0 12px 24px #101a4973,inset 0 1px #ffffff35;background:linear-gradient(#474889dd,#292957ee);backdrop-filter:blur(12px)}
+.modes button:hover{transform:translateY(-3px);filter:brightness(1.12)}
+.modes button:active{transform:translateY(2px)}
+.modes button svg{width:1.15em;height:1.15em}
+.modes small{font-size:clamp(12px,1.63vh,15px);color:#e0ddff;margin-top:clamp(12px,2.05vh,22px);white-space:nowrap}
+#sandbox{color:#45260c;border-color:#fff8c4;background:linear-gradient(#fff3ae,#ffc04f);box-shadow:0 5px 0 #be702c,0 12px 35px #ffad4938,inset 0 2px #fffbe3}
+@media(orientation:portrait){
+  .intro{top:17%}
+  .modes{bottom:13%;gap:3vw}
+  .modes button{width:min(43vw,240px);height:clamp(45px,6.5vh,65px)}
+  .modes small{font-size:clamp(10px,2.8vw,14px)}
+}
+@media(max-width:550px){
+  #home{padding:0 6px}
+  #home span{display:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+  .intro{top:6%}
+  .intro h1{font-size:9.5vh}
+  .intro p{font-size:clamp(10px,3vh,14px);margin-top:1.6vh}
+  .modes{bottom:3.8%}
+  .modes button{height:clamp(31px,8.8vh,44px);width:155px;font-size:14px}
+  .modes small{margin-top:8px;font-size:10px}
+}
+@media(max-height:375px){.modes small{display:none}}
+@media(prefers-reduced-motion:reduce){#chev{animation:none}button{transition:none}}

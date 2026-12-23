@@ -3,9 +3,7 @@
 export const STEP=1/120, HALF=2.43, WIDTH=2.66, DEPTH=2.13, FOOT=.14
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export function initial(){
-  return {left:{x:-4.2,z:0,a:.085},right:{x:4.2,z:0,a:-.085},pen:null,g:12}
-}
+export {initial} from './core/world.js'
 export function at(b,x,z=0){
   const c=Math.cos(b.a),s=Math.sin(b.a)
   return {x:b.x+c*x-s*z,z:b.z+s*x+c*z}

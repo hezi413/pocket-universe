@@ -14,7 +14,8 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-8,8,5,-5,.1,100)
 const tilt=.435
-let width,height,restZ,offsetY=0,cameraView=false
+let width,height,restZ,offsetY=0,cameraView=false,atHome=true
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 function resize(){
   width=innerWidth;height=innerHeight
   offsetY=0
@@ -26,12 +27,13 @@ function resize(){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio,2200/width))
   renderer.setSize(width,height,true)
   paintSky($('sky'),innerWidth,innerHeight)
-  const h=Math.max(10.45,16.6*height/width)
+  const h=atHome?Math.max(11.55,15.7*height/width):Math.max(10.45,16.6*height/width)
   const halfWidth=width*h/(2*height)
   restZ=(h*(width<650&&height>width?.18:.237)+.17)/Math.sin(tilt)
   cam.position.set(0,40*Math.sin(tilt),40*Math.cos(tilt))
   cam.lookAt(0,0,0)
-  Object.assign(cam,{top:h*.5,bottom:-h*.5,left:-halfWidth,right:halfWidth})
+  const center=atHome?.548:.5
+  Object.assign(cam,{top:h*center,bottom:h*(center-1),left:-halfWidth,right:halfWidth})
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
 resize()
@@ -102,7 +104,7 @@ const HOME=()=>({x:0,z:restZ,a:-.19})
 const choose=p=>{pencil={...p};w.pen=penHome?null:pencil;dirty=true}
 const status=(s,d=2)=>{tipText=s;toast=d}
 const set=s=>{phase=s;age=0}
-const editable=()=>!remote&&['plan','run','light'].includes(phase)
+const editable=()=>!atHome&&!remote&&['plan','run','light'].includes(phase)
 function setFocus(name){
   focus=name;ready=0
   for(const b of routes)b.setAttribute('aria-pressed',String(focus===b.dataset.route))
@@ -126,7 +128,7 @@ function recompute(){
 function reset(){
   w=initial();bot=spawn(w);set('plan');command=null
   drag=anim=loose=null;touches.clear();setFocus(null)
-  ready=occluded=toast=0;seen=false;penHome=true;predicted=null;record=''
+  ready=occluded=toast=acc=0;seen=false;penHome=true;predicted=null;record=''
   choose(HOME());togglePreview(true);recompute()
   $('gravity').setAttribute('aria-pressed','false')
   message($('gravity').querySelector('span'),'标准重力')
@@ -199,6 +201,9 @@ $('fullscreen').onclick=full
 if(!document.fullscreenEnabled)$('fullscreen').hidden=true
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+  if(atHome)return
+  if(e.key==='Escape'&&!remote){returnHome();return}
+  if(e.code==='Space'&&e.target.matches?.('button:focus-visible'))return
   if(e.code==='KeyR')reset()
   if(e.code==='KeyF')full()
   if(e.code==='KeyG')gravity()
@@ -298,10 +303,26 @@ view.onwheel=e=>{
 }
 reset()
 addEventListener('resize',()=>{resize();if(penHome&&!anim)choose(HOME())})
-cameraControl((active,data)=>{
-  if(active!==remote){cameraView=remote=active;document.body.classList.toggle('live',active);resize();reset()}
+function openScreen(home,live){
+  atHome=home
+  cameraView=remote=live
+  document.body.classList.toggle('home',home)
+  document.body.classList.toggle('live',live)
+  message($('modeTitle'),live?'实物模式':'沙盒模式')
+  measured=null
+  resize();reset()
+}
+const sensor=cameraControl((active,data)=>{
+  if(active!==remote)openScreen(false,active)
   measured=data
 })
+function returnHome(){
+  if(remote)sensor.close()
+  openScreen(true,false)
+}
+$('home').onclick=returnHome
+$('sandbox').onclick=()=>{openScreen(false,false);unlock();note(660)}
+$('physical').onclick=()=>{sensor.enter();unlock();note(523)}
 function observe(dt){
   if(!remote)return false
   const reading=measured&&performance.now()-measured.at<420&&measured.seen
@@ -369,6 +390,11 @@ function position(el,x,y,z){
 function message(el,s){if(el.textContent!==s)el.textContent=s}
 function tick(dt){
   clock+=dt;toast-=dt
+  if(atHome){
+    drawCover(reducedMotion.matches?0:clock)
+    renderer.render(scene,cam)
+    return
+  }
   const hold=observe(dt)
   if(!hold){
     acc+=dt
@@ -481,6 +507,44 @@ function tick(dt){
   btn.disabled=!!(drag||loose||(!anim&&!plan.proposed&&!seen&&!done&&(focus==='bridge'||(!focus&&!plan.choice))))
   message(btn,done?'再玩一次':active?'撤走铅笔':focus==='walk'?'试走':focus==='jump'?'试跳':anim?'取消':seen?'出发':plan.choice&&!focus?'立即跳跃':'自动搭桥')
   renderer.render(scene,cam)
+}
+// The cover reuses the live meshes without advancing a game or asking for input.
+function drawCover(t){
+  const p=plan.proposed
+  const y=.085*Math.sin(t*1.35)
+  for(const [i,b] of [w.left,w.right].entries()){
+    books[i].position.set(b.x,y,b.z)
+    books[i].rotation.y=-b.a
+    rings[i].visible=false
+  }
+  traces.draw(t,false)
+  pen.visible=deck.visible=true
+  pen.position.set(p.x,y+.255,p.z)
+  pen.rotation.set(0,-p.a,0,'YXZ')
+  deck.position.copy(pen.position);deck.rotation.y=-p.a
+  for(const [i,tile] of tiles.entries()){
+    tile.scale.setScalar(1)
+    tile.position.y=.207+.02*Math.sin(4*t-i*.46)
+  }
+  cursorGlow.visible=false
+  spark.position.set(Math.sin(t*1.7)*2.25,y+.8,.2)
+  spark.intensity=1.15
+  const finish=goal(w)
+  star.parent.position.set(finish.x,y+.07,finish.z)
+  star.position.y=1.4+.12*Math.sin(t*2.7)
+  star.rotation.set(-.16,.55*Math.sin(t*1.6),0)
+  star.scale.setScalar(1)
+  robot.base.scale.setScalar(1.26)
+  robot.base.rotation.z=0
+  robot.base.position.set(0,y+.51,p.z)
+  robot.move(t,0,.24*Math.sin(t*.98),true)
+  confetti.forEach(({o})=>o.visible=false)
+  particles.forEach(({o,x,z,t:offset},i)=>{
+    const u=(t*.16+offset)%1
+    o.visible=true
+    o.scale.set(.036,.066,.036).multiplyScalar(Math.sin(u*pi))
+    o.position.set(x+.16*Math.sin(t+offset),u*(i%2?3.16:1.9),z)
+  })
 }
 let last=performance.now()
 function frame(now){

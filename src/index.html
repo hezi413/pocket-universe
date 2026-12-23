@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no,viewport-fit=cover">
-<title>书页之间 · Pocket Universe</title>
+<title>口袋宇宙 · Pocket Universe</title>
 <style>/*STYLES*/</style></head>
-<body>
+<body class="home">
 <canvas id="sky"></canvas><canvas id="view" aria-label="两座悬浮的书岛。将下方的铅笔拖到两书之间。"></canvas>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="cam" viewBox="0 0 24 24"><path d="M3 6h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 10l6-4v12l-6-4"/></symbol>
@@ -13,6 +13,7 @@
 <symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.4 6 6 2.4-6 2.4L10 21l-2.4-6.2-6-2.4 6-2.4ZM19 2v6M16 5h6"/></symbol>
 </defs></svg>
 <header>
+<button id="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg><span>返回首页</span></button>
 <div class="brand"><svg viewBox="0 0 42 42"><defs><linearGradient id="planet" x2=".6" y2="1"><stop stop-color="#affcf2"/><stop offset="1" stop-color="#8272ff"/></linearGradient></defs><circle cx="21" cy="21" r="13.5" stroke="none" fill="url(#planet)"/><g transform="rotate(-30 21 21)"><path d="M8 16C-12 22 14 32 37 25Q46 21 34 16" stroke="#fff7ce" stroke-width="2.5"/></g><path d="m32 1 1.8 4 4.2 2-4.2 1.2L32 13l-1.5-4.8L26 7l4.5-2z" fill="#ffe89c" stroke="none"/></svg><span>Pocket Universe</span></div>
 <div class="controls">
 <button id="camera"><svg><use href="#cam"/></svg><span>实物模式</span></button>
@@ -21,7 +22,23 @@
 <button id="fullscreen" title="全屏 (F)" aria-label="切换全屏"><svg><use href="#full"/></svg></button>
 </div>
 </header>
-<main id="level"><div class="eyebrow">CHAPTER 02</div><h1>星桥预演</h1></main>
+<main id="landing">
+  <div class="intro">
+    <h1>口袋宇宙</h1>
+    <p>两本书，一支笔，帮小机器人摘到星星。</p>
+  </div>
+  <div class="modes">
+    <div>
+      <button id="sandbox" aria-describedby="sandboxHint"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4q0-2 2-1l13 8q1.4 1 0 2L8 21q-2 1-2-1Z"/></svg>进入沙盒</button>
+      <small id="sandboxHint">拖动书和笔，预演三条路线</small>
+    </div>
+    <div>
+      <button id="physical" aria-describedby="physicalHint"><svg><use href="#cam"/></svg>实物搭桥</button>
+      <small id="physicalHint">摄像头俯拍，手动标定书本</small>
+    </div>
+  </div>
+</main>
+<main id="level"><div class="eyebrow" id="modeTitle">沙盒模式</div><h1>星桥预演</h1></main>
 <nav id="predictions" aria-label="预演三种未来，点击聚焦轨迹">
 <button data-route="walk"><svg viewBox="0 0 24 24"><path d="M2 6h7q8 0 8 14m-4-4 4 4 4-4"/></svg><span>直走</span><b></b></button>
 <button data-route="jump"><svg viewBox="0 0 24 24"><path d="M2 18Q12-9 22 18m-6-2 6 2 1-6"/></svg><span>跳跃</span><b></b></button>

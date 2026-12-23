@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>口袋宇宙 · 潮汐书岛</title>
+<style>/*STYLES*/</style>
+</head>
+<body class="welcome">
+<canvas id="sky"></canvas><canvas id="world" aria-label="两座书岛、一座笔桥和通往高地的山路"></canvas>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-start" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h11a6 6 0 0 1 0 12h-2"/></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M3 4h15v16H3zM8 9h6m-6 5h5m9-8v12"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 6M3 4v6h6"/></symbol>
+<symbol id="i-follow" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m7 8 5-5 5 5m-5-5v11M2 16q2-3 5 0t5 0 5 0 5 0M2 21q2-3 5 0t5 0 5 0 5 0"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m7 7 5 5 5-5m-5-5v10M2 16q2-3 5 0t5 0 5 0 5 0M2 21q2-3 5 0t5 0 5 0 5 0"/></symbol>
+<symbol id="i-draw" viewBox="0 0 24 24"><path d="m3 21 5-1 13-13-4-4L4 16Zm11-15 4 4M4 16l4 4"/></symbol>
+<symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4M9 22h6"/></symbol>
+<symbol id="i-gravity" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M5 11c-13 12 6 5 12 0s7-9 1-6"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+</defs></svg>
+<header><button id="home" title="返回首页">
+<svg class="planet" viewBox="0 0 46 46"><defs><linearGradient id="orb" x2=".65" y2="1"><stop stop-color="#9bffff"/><stop offset="1" stop-color="#7672f4"/></linearGradient></defs><circle cx="22" cy="23" r="14.5" stroke="none" fill="url(#orb)"/><path d="M9 21C-15 50 52 18 40 13Q39 12 35 13" stroke="#ffdf96" stroke-width="2.9"/><path d="M34 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff5b1" stroke="none"/></svg>
+<span id="brand">Pocket Universe</span></button>
+<div class="playing top">
+<button id="compare" title="同一起点对照实验">对照</button>
+<button id="follow" title="在俯视和跟随之间切换"><svg><use href="#i-follow"/></svg><span>跟随</span></button>
+<button id="journal" title="决策记录"><svg><use href="#i-log"/></svg><span>记录</span></button>
+<button id="restart" aria-label="复位本局" title="复位本局 (R)"><svg><use href="#i-reset"/></svg></button>
+<button id="pause" aria-label="暂停或继续" title="暂停或继续 (空格)"><svg><use href="#i-pause"/></svg></button>
+</div></header>
+<main id="cover">
+<div class="title"><h1>口袋宇宙</h1><p>你创造世界，机器人自己生活。</p></div>
+<div class="entry">
+<button id="start" class="gold"><svg><use href="#i-start"/></svg>进入潮汐书岛</button>
+<button id="photo"><svg><use href="#i-cam"/></svg>从桌面生成</button>
+</div>
+<div id="note">用一支笔搭桥，画一座岛，或者让潮水涨起来。</div>
+</main>
+<section class="playing" id="game">
+<div class="telemetry"><span id="source"></span><span id="time"></span><span id="level"></span></div>
+<section id="mind" class="glass"><div class="robotIcon"><i></i></div><div class="thought">
+<div class="cap"><strong id="goal"></strong><span class="battery"><i id="cell"></i></span><span id="energy"></span></div>
+<p id="why"></p></div></section>
+<nav id="paths" aria-label="路线预演"></nav>
+<footer>
+<div id="message" role="status"></div>
+<div id="controls" class="glass">
+<button id="rise" class="gold"><svg><use href="#i-up"/></svg>涨水</button>
+<button id="pace" title="切换涨水速度">快速</button>
+<button id="ebb"><svg><use href="#i-down"/></svg>退水</button>
+<b></b>
+<button id="draw"><svg><use href="#i-draw"/></svg><span>画岛</span></button>
+<button id="undo" aria-label="撤销编辑" title="撤销编辑"><svg><use href="#i-undo"/></svg></button>
+<button id="gravity" title="切换重力 (G)"><svg><use href="#i-gravity"/></svg><span>重力</span></button>
+<button id="mic" title="语音控制" aria-label="语音控制"><svg><use href="#i-voice"/></svg></button>
+</div>
+<div class="help">拖动铅笔或小岛　 /　点选路线看预演　 /　空格暂停　 /　R 复位</div>
+</footer>
+</section>
+<dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭">×</button></div>
+<section id="history" hidden></section>
+<section id="experiment" hidden>
+<p>每次从相同的书岛、电量和起点开始。机器人按水位和落点重新计算路线。</p>
+<div class="choices">
+<button data-exp="slow">慢涨水<small>桥面还来得及通过吗？</small></button>
+<button data-exp="fast">快涨水<small>低桥会在到达前被淹吗？</small></button>
+<button data-exp="early">早画岛<small>绕行 1 秒时添加落脚点</small></button>
+<button data-exp="late">晚画岛<small>绕行 8 秒时添加同一个落脚点</small></button>
+</div>
+<p class="sub">将重置为示例世界并暂停在决策时刻。点选路线看预演，按播放继续行动。</p>
+</section>
+<section id="speech" hidden><p>按下开始后，试着说「让水位上涨」「慢慢涨水」或「让水退下去」。</p>
+<p class="sub">浏览器可能把音频发给其语音服务。你也可以直接使用画面下方的按钮。</p>
+<div class="row"><button class="gold" id="listen">开始聆听</button><span id="heard"></span></div></section>
+<section id="capture" hidden>
+<p id="intro">俯拍两本左右摆放的书和一支笔。拖动标记校正书心和笔的两端，书的尺寸会统一缩放。</p>
+<div class="row file"><button id="import">导入照片</button><input hidden id="file" type="file" accept="image/*">
+<button id="camera">打开相机</button><button id="demo">试用示意图</button></div>
+<video id="video" hidden muted playsinline></video><canvas id="editor" hidden></canvas>
+<p id="guide" role="status"></p><div class="row bottom"><button id="detect" hidden>本机 AI 定位</button><button class="gold" id="generate" hidden>生成我的世界</button></div>
+<small>照片只在本机处理。书与笔来自标记，山路、小屋和能源站由游戏补充。</small>
+</section></dialog>
+<div id="error" hidden>无法启动 3D 画面，请使用开启图形加速的 Chrome 或 Edge。</div>
+<script>/*GAME*/</script></body></html>

@@ -110,7 +110,7 @@ function crystal(p,x,z,h){
     tube(a,0,s*.9,0,0,.105*s,s*.24,'#b9fbff',5)
   }
 }
-function batch(g){
+export function batch(g){
   // Static scenery shares one geometry with per-vertex pigment.
   const meshes=[],bits=[]
   g.updateWorldMatrix(true,true)
