@@ -14,6 +14,8 @@ npm start
 
 打开 [本机试玩页](http://127.0.0.1:4183/)。修改源码后刷新。运行 `npm run build` 生成 `dist/pocket-universe.html`。离线单文件不需要启动服务，支持示例、照片手动标定、画岛和完整模拟。
 
+Windows 首次运行 `npm ci` 后，也可双击 [Start-Pocket-Universe-V3.cmd](Start-Pocket-Universe-V3.cmd) 启动后台服务并打开浏览器。若服务已经运行，脚本会复用它。若启动失败且之前构建过离线版，脚本会打开本地 HTML。
+
 | 想看什么 | 具体操作 |
 | --- | --- |
 | 自主生活 | 进入潮汐书岛，约 25 秒不操作。查看庭院、瞭望台和花圃的访问记录，以及机器人何时去充电 |
