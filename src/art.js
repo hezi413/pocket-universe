@@ -218,7 +218,8 @@ export function makeBot(scene){
   box(head,0,.096,.35,.814,.514,.244,'#091D32',.12)
   const eyes=[],arms=[],feet=[]
   tube(head,0,.605,-.04,.022,.03,.27,navy)
-  ball(head,0,.769,-.04,.087,'#ffce39',true)
+  const beacon=ball(head,0,.769,-.04,.087,'#ffce39',true)
+  beacon.material=beacon.material.clone()
   for(const i of [-1,1]){
     const pad=tube(head,.526*i,.096,0,.17,.17,.11,teal,20)
     pad.rotation.z=pi/2
@@ -234,11 +235,25 @@ export function makeBot(scene){
   }
   const smile=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-.064,0,0),new T.Vector3(0,-.039,0),new T.Vector3(.064,0,0)]),10,.014,6)
   shape(head,smile,'#69fffa',0,.03,.483,true)
-  return {base,move(time,walk,yaw,wave){
+  return {base,move(time,walk,yaw,wave,state=null){
     base.rotation.y=yaw
-    const k=Math.sin(time*11)*walk
+    const panic=!!state?.fall
+    const charge=state?.charging
+    const tired=state?.energy<35&&!charge
+    const safe=state?.job==='safe'
+    const resting=safe&&!state.active&&!panic
+    const inAir=state?.flight
+    const jump=inAir?Math.sin(pi*state.active.t/inAir.duration):0
+    const beat=Math.sin(time*(charge?5:2.8))
+    const k=Math.sin(time*(safe?14:11))*walk*(tired?.68:1)
+    beacon.material.color.set(panic?'#ff341a':charge?'#00f6be':tired?'#ff601b':'#ffce39')
+    beacon.scale.setScalar(charge?1.24+.32*beat:tired?1.25+.32*Math.sin(7*time):1)
+    head.rotation.x=charge?-.22:tired?.31:resting?.13:0
+    head.rotation.y=resting?-.6+.32*beat:0
+    body.rotation.x=panic?-.47:jump?-.17:charge?-.11:safe&&!resting?.21:tired?.16:0
     body.position.y=.20+.046*Math.abs(k)+.016*Math.sin(time*3)
-    body.rotation.z=.063*k
+    body.position.y+=charge?.065*(1+beat):tired?-.072:0
+    body.rotation.z=.063*k+(panic?.26*Math.sin(28*time):0)
     head.rotation.z=.055*Math.sin(time*2.65)
     feet.forEach((o,i)=>{
       const s=i?1:-1
@@ -246,7 +261,14 @@ export function makeBot(scene){
       o.rotation.x=.3*k*s
       arms[i].rotation.x=.95*k*s
       arms[i].rotation.z=s*(.28+(wave&&i?1.95+.5*Math.sin(time*8):0))
-      eyes[i].scale.y=time%3.8<.115?.1:1
+      if(panic)arms[i].rotation.z=s*(2.25+.66*Math.sin(time*24+s))
+      else if(inAir){
+        arms[i].rotation.z=s*(.52+jump*1.26)
+        o.rotation.x=-jump*.64;o.position.y+=jump*.14
+      }else if(charge)arms[i].rotation.z=s*(.72+.18*beat)
+      else if(resting)arms[i].rotation.z=s*.21
+      else if(tired)arms[i].rotation.z=s*.09
+      eyes[i].scale.y=charge?.17:tired?.53:time%3.8<.115?.1:1
     })
   }}
 }

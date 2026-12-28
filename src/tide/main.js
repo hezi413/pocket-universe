@@ -46,7 +46,7 @@ $('journal').onclick=()=>{
   }
   el.append(list);el.scrollTop=0;dialog('history','决策记录')
 }
-function enter(map=sample(),label='示例世界',home=false){
+function enter(map=sample(),label='示例世界',home=false,transition=null){
   base=structuredClone(map);source=label
   s=createWorld(structuredClone(base))
   ui={home,follow:false,draw:false,preview:true,filter:null,paused:false,fast:true,slowUntil:0}
@@ -58,7 +58,7 @@ function enter(map=sample(),label='示例世界',home=false){
   lastPlan=null
   if(!home)notice('试试涨水，看看小机器人会选哪条路',4)
   if(!home&&label.endsWith('生成')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    ui.birth=now()
+    ui.birth=now();ui.transition=transition
     notice('书岛正在成形 · 书与笔来自标记，建筑与山路由游戏生成',3)
   }
 }
@@ -76,7 +76,7 @@ $('pace').onclick=()=>{
   else notice(ui.fast?'快速涨水 · 全程约 4.1 模拟秒':'慢速涨水 · 全程约 15 模拟秒')
 }
 function changeWater(rate,spoken=''){
-  ui.filter=null;ui.paused=false;ui.draw=false;ui.birth=null;ui.fast=rate>0?rate>.25:ui.fast
+  ui.filter=null;ui.paused=false;ui.draw=false;ui.birth=null;ui.transition=null;ui.fast=rate>0?rate>.25:ui.fast
   ui.slowUntil=rate>0?s.clock+2.3:0
   edit(s,'rate',rate,spoken?'语音「'+spoken+'」':rate<0?'退水':ui.fast?'快速涨水':'缓慢涨水')
   notice(spoken?'听到了「'+spoken+'」':rate<0?'水位开始下降':'看看预测结果，点「画岛」可以暂停干预',2.4)
@@ -215,7 +215,7 @@ enter(sample(),'示例世界',true)
 function frame(ts){
   const dt=Math.min(.12,Math.max(0,(ts-last)/1000));last=ts
   if(!ui.home){
-    if(ui.birth&&ts*.001-ui.birth>1.8)ui.birth=null
+    if(ui.birth&&ts*.001-ui.birth>1.8){ui.birth=null;ui.transition=null}
     if(!paused()&&!ui.birth){
       acc+=dt*(slow()?.18:1)
       while(acc>=DT){step(s);acc-=DT}

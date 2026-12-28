@@ -128,7 +128,8 @@ export function inputs({enter,changeWater,dismiss}){
     if(len<.08){guide('两个笔端太近，请重新标记');return}
     try{
       const m=photoLayout([a,b,{x:(l.x+r.x)/2,z:(l.z+r.z)/2,len,a:Math.atan2(Math.sign(r.x-l.x||1)*(r.z-l.z),Math.abs(r.x-l.x))}])
-      dismiss();enter(m,origin+'生成')
+      const transition={photo,marks,rect:canvas.getBoundingClientRect()}
+      dismiss();enter(m,origin+'生成',false,transition)
     }catch(e){guide(e.message)}
   }
   $('listen').onclick=()=>{

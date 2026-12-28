@@ -6,7 +6,7 @@ import { vision } from './server/vision.mjs'
 const read = name => fs.readFileSync(name,'utf8')
 async function bundle() {
   const base=process.argv.includes('--bridge')?'src':'src/tide'
-  const built = await build({entryPoints:[base+'/main.js'],write:false,bundle:true,
+  const built = await build({entryPoints:[base+'/main.js'],write:false,bundle:true,loader:{'.glb':'binary'},
     format:'iife',minify:true,target:'es2020',legalComments:'inline'})
   const html = read(base+'/index.html').replace('/*STYLES*/',()=>read(base+'/game.css'))
    .replace('/*GAME*/',()=>built.outputFiles[0].text.replaceAll('</script','<\\/script'))
