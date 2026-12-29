@@ -5,8 +5,8 @@ import {harbor,loadHarbor} from './harbor.js'
 import {sea} from './sea.js'
 import {framing} from './framing.js'
 import {transition} from './transition.js'
-import {terrain,dist,lerp,clamp,mix} from './map.js'
-import {position} from './sim.js'
+import {terrain,lerp,clamp,mix} from './map.js'
+import {traces} from './traces.js'
 const PI=Math.PI
 function energyStation(scene){
   const g=group(scene)
@@ -19,62 +19,6 @@ function energyStation(scene){
     box(bolt,.042*sign,0,-.098*sign,.077,.02,.244,'#ffe48e',0,true).rotation.y=-.64
   box(bolt,0,0,0,.21,.024,.068,'#ffe48e',0,true)
   return {g,ring}
-}
-const xyz=p=>new T.Vector3(p.x,p.y,p.z)
-function traces(scene){
-  const list=Array.from({length:5},()=>{
-    const root=group(scene),mat=new T.MeshBasicMaterial({transparent:true,opacity:.95})
-    const pts=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),mat,240);root.add(pts);pts.frustumCulled=false
-    const bot=makeBot(root)
-    const shade=new T.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false})
-    bot.base.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;o.material=shade}})
-    bot.base.scale.setScalar(.48)
-    const marker=group(root)
-    for(const sign of [-1,1])box(marker,0,0,0,.33,.075,.07,mat,0,true).rotation.z=sign*.78
-    return {root,bot,marker,pts,mat,shade}
-  })
-  let last
-  const point=new T.Object3D()
-  return (plan,time,visible,filter)=>{
-    const update=plan!==last;last=plan
-    list.forEach(({root,pts,marker,bot,shade,mat},i)=>{
-      const line=plan?.options[i],primary=line===plan?.chosen
-      root.visible=!!(visible&&line&&line.legs.length&&line.reason!=='待画岛'&&line.reason!=='未搭稳'&&(!filter||filter===line.kind))
-      if(!root.visible&&!update)return
-      if(!line||!line.legs.length)return
-      if(update){
-        const col=primary?'#72fff2':line.ok?'#ffe16f':'#ff7771'
-        mat.color.set(col);shade.color.set(col)
-        pts.count=0;marker.visible=false
-        let prev,finished=false
-        for(const e of line.legs){
-          const n=Math.ceil(e.duration*40)
-          for(let j=0;j<=n;j++){
-            const p=position(e,e.duration*j/n)
-            if(prev&&Math.hypot(prev.x-p.x,prev.y-p.y,prev.z-p.z)<.165&&j!==n)continue
-            point.position.copy(xyz(p));point.position.y+=.172
-            point.scale.setScalar(primary?.054:.038);point.updateMatrix()
-            if(pts.count<240)pts.setMatrixAt(pts.count++,point.matrix)
-            prev=p
-            if(line.risk&&dist(p,line.risk)<.048&&Math.abs(p.y-line.risk.y)<.05){finished=true;break}
-          }
-          if(finished)break
-        }
-        pts.instanceMatrix.needsUpdate=true
-        if(line.risk){marker.position.copy(xyz(line.risk));marker.position.y+=.25;marker.visible=true}
-      }
-      bot.base.visible=!!(filter||primary)
-      if(!root.visible||!bot.base.visible)return
-      let t=(time*.28%1)*line.cost
-      for(const e of line.legs){
-        if(t<=e.duration){
-          const b=position(e,t);bot.base.position.set(b.x,b.y+.18,b.z)
-          bot.move(time,1,Math.atan2(e.b.x-e.a.x,e.b.z-e.a.z),false);break
-        }
-        t-=e.duration
-      }
-    })
-  }
 }
 export function graphics(view,sky){
   const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:true})
@@ -112,12 +56,12 @@ export function graphics(view,sky){
     const t=terrain(m)
     town.layout(m,t)
     station.g.position.copy(t.station)
-    const {pl,pr}=t,dir=xyz(pr).sub(xyz(pl))
-    pen.position.copy(xyz(mix(pl,pr,.5)));pen.position.y+=.015
+    const {pl,pr}=t,dir=new T.Vector3().subVectors(pr,pl)
+    pen.position.copy(mix(pl,pr,.5));pen.position.y+=.015
     pen.scale.set(dir.length()/4.97,.69,.69)
     pen.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),dir.normalize())
     isle.visible=!!m.island
-    if(m.island){isle.position.copy(xyz(m.island));isle.scale.set(m.island.r,1,m.island.r)}
+    if(m.island){isle.position.copy(m.island);isle.scale.set(m.island.r,1,m.island.r)}
     target.position.set(t.mid.x,.86,t.mid.z)
     return t
   }
@@ -161,7 +105,7 @@ export function graphics(view,sky){
     pose(s,isHome,t)
     halo.position.copy(bot.base.position);halo.visible=s.charging
     station.ring.scale.setScalar(1+(s.charging?.17:.045)*Math.sin(clock*5))
-    showRoutes(s.plan,t,!isHome&&!ui.birth&&ui.preview&&!ui.draft&&(s.active||ui.filter||!s.plan?.chosen),ui.filter)
+    showRoutes(s,ui,t,land,cam)
     if(trail)trail.removeFromParent()
     if(trail)trail.geometry.dispose()
     trail=null

@@ -54,10 +54,10 @@ export function position(e,time){
   return p
 }
 function score(s,legs,kind,blocked=''){
-  let cost=0,reason=blocked,risk=null
+  let cost=0,reason=blocked,risk=null,riskTime=null
   for(const e of legs){
     if(e.short&&!reason){
-      reason='跳距不足';risk=position(e,e.duration)
+      reason='跳距不足';risk=position(e,e.duration);riskTime=cost+e.duration
     }
     // Height is linear on land and concave in flight. Minimum clearance can
     // only occur at an endpoint or at the instant the rising water caps out.
@@ -66,12 +66,12 @@ function score(s,legs,kind,blocked=''){
       if(reason||dt<0||dt>e.duration)continue
       const p=position(e,dt)
       if(p.y<waterAt(s,cost+dt)+.025){
-        reason='将被淹';risk=p
+        reason='将被淹';risk=p;riskTime=cost+dt
       }
     }
     cost+=e.duration
   }
-  return {kind,legs,cost,reason,risk,ok:!reason}
+  return {kind,legs,cost,reason,risk,riskTime,ok:!reason}
 }
 function routes(s,target){
   const m=s.map,t=terrain(m),g=s.g,out=[]
