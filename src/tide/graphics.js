@@ -1,3 +1,4 @@
+import {animateRobot} from './robot.js'
 import * as T from 'three'
 import {put,shape,box,group,tube,aura,makePencil,makeBot} from '../art.js'
 import {harbor,loadHarbor} from './harbor.js'
@@ -96,6 +97,7 @@ export function graphics(view,sky){
     console.error('Harbor models failed to load',error)
   })
   const bot=makeBot(world),pen=makePencil(world),water=sea(world),showRoutes=traces(world)
+  const pose=animateRobot(bot)
   const isle=group(world)
   tube(isle,0,-1.28,0,.933,.75,2.42,'#918e83',16)
   tube(isle,0,-.127,0,.954,.938,.176,'#df9a61',20)
@@ -156,9 +158,7 @@ export function graphics(view,sky){
     const size=isHome?1.13:Math.max(.001,grow(1.11))*.86
     bot.base.position.set(shown.x,shown.y+(isHome?.157:p.road?.kind==='bridge'?.137:.069),shown.z)
     bot.base.scale.setScalar(s.fall?size*Math.max(0,1-s.fall.t*1.1):size)
-    bot.base.rotation.z=s.fall?s.fall.t*1.88:0
-    bot.move(clock,isHome||!s.walking?0:1,isHome?.32*Math.sin(t*1.54):s.active?s.dir:.35,
-      isHome||(!s.active&&s.job==='explore'),isHome?null:s)
+    pose(s,isHome,t)
     halo.position.copy(bot.base.position);halo.visible=s.charging
     station.ring.scale.setScalar(1+(s.charging?.17:.045)*Math.sin(clock*5))
     showRoutes(s.plan,t,!isHome&&!ui.birth&&ui.preview&&!ui.draft&&(s.active||ui.filter||!s.plan?.chosen),ui.filter)
