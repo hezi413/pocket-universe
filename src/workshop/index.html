@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>口袋宇宙 · Pocket Universe</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="scene" aria-label="三维微缩世界，点击地面移动，点选景物互动，拖动转动镜头"></canvas>
+<div id="registration" hidden aria-hidden="true"><img id="underlay" alt="" hidden><div id="pins"></div></div>
+<label id="blendRow" class="glass" hidden>世界<input type="range" id="blend" min="0" max="100" value="50" aria-label="照片不透明度">原图</label>
+<header>
+  <div id="brand"><svg viewBox="0 0 48 48"><defs><linearGradient id="orb" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#adfffd"/><stop offset="1" stop-color="#8971f8"/></linearGradient></defs><circle cx="23" cy="24" r="15" fill="url(#orb)"/><path d="M10 21C-12 43 22 37 38 21Q53 7 33 13" stroke="#ffda88" stroke-width="3"/><path d="M34 1l2.5 5L42 8l-5.5 2-2.5 6-2-6-6-2 6-2Z" fill="#fff0a7" stroke="none"/></svg><div><h1 id="title">口袋宇宙</h1><button id="library">口袋宇宙 · 世界记录</button></div></div>
+  <div class="right">
+    <button class="glass round" id="pause" aria-label="暂停" title="暂停或继续" data-icon="pause"></button>
+    <button class="glass round" id="reset" aria-label="重新开始" title="从头开始" data-icon="restart"></button>
+    <button class="gold" id="create" data-icon="magic">创造世界</button>
+  </div>
+</header>
+<p id="story"></p>
+<section id="quest" class="glass" hidden aria-label="当前委托">
+  <div class="row"><span id="questCount"></span><button id="swapTask" hidden>换一项</button><button id="cycle">换一项</button></div>
+  <strong id="questTitle"></strong>
+  <p id="scriptHint" hidden></p>
+  <div id="values" class="counters" hidden></div>
+  <div id="scriptActions" hidden>
+    <button id="oneStep">提示一步</button><button id="perform">交给伙伴</button>
+  </div>
+  <button id="objective"><span id="verb"></span><span id="place"></span><span aria-hidden="true">›</span></button>
+  <div id="questTrack" hidden><i></i></div>
+</section>
+<section id="roomHud" class="glass" hidden>
+  <div class="row"><strong id="roomTitle"></strong><span id="lit"></span></div>
+  <span id="hint">把三个箭头转向能量核心</span>
+  <div id="roomValues" class="counters" hidden></div>
+  <button id="roomRain" hidden></button><button id="roomFlood" hidden></button>
+  <div id="lenses"></div><button id="roomHint" hidden>提示下一步</button><button id="roomAgent" hidden>交给伙伴</button>
+</section>
+<button id="leaveRoom" class="gold" hidden>返回地面</button>
+<section id="focusCard" class="glass" hidden aria-label="选中的景物">
+  <div class="row"><small id="focusSource"></small><button id="deselect" data-icon="close" aria-label="取消选择"></button></div>
+  <strong id="focusTitle"></strong>
+  <div id="localRules" hidden></div>
+  <div class="choices">
+    <button id="useItem"></button>
+    <span id="moreVerbs"></span>
+    <button id="enterItem">进入</button>
+    <button id="goItem">前往</button>
+    <button id="triggerItem"></button>
+  </div>
+  <div class="partRow">
+    <select id="part" aria-label="编辑部件"></select>
+    <button id="smaller" title="缩小部件" aria-label="缩小部件">−</button>
+    <button id="larger" title="放大部件" aria-label="放大部件">＋</button>
+    <label id="paint" title="更换部件颜色"><input type="color" aria-label="部件颜色" id="pigment"></label>
+    <button id="undo" title="撤销编辑" aria-label="撤销编辑">↶</button>
+  </div>
+  <div class="row sizeRow"><small id="stature"></small><button id="shorter">矮一点</button><button id="taller">高一点</button></div>
+</section>
+<button id="keys" class="glass" aria-label="操作说明">操作说明</button>
+<dialog id="help">
+  <div class="row"><h2>带伙伴去冒险</h2><button class="close" data-icon="close" aria-label="关闭说明"></button></div>
+  <p>点地面让伙伴寻路，或用 WASD、方向键走动。空格跳跃，E 与近处景物互动，P 暂停。拖动画面转向，滚轮缩放。</p>
+  <h3>完成委托</h3><p>点左上角的目标让伙伴出发。拿到物品后，再点下一站送达。也可以直接说「从水瓶取水，去浇白色键盘上的花」或「从计算器取电芯送到显示器」，让它自己跑完全程。按方向键随时接手。</p>
+  <h3>让模型编写玩法</h3><p>点「新玩法」可为当前世界设计挑战、机关和室内。也可以直接输入「在键盘附近每跳一次，房子就升高一点，跳第三次下雨」。想自己玩就按提示操作，点「交给伙伴」可以让它尝试完成。按方向键或「接手」可打断。</p>
+  <h3>改造局部</h3><p>点选景物，在部件菜单里调高度、大小和颜色。比如「把花变高，房子也变高」「把旗子染成蓝色」「在上面加一座风车」。可用「撤销」一起还原上一批修改。</p>
+  <h3>设定联动</h3><p>试试「下雨时让花朵变大」「靠近键盘时把机器人弹起来」「下雨时机器人进入低重力」。选中景物可查看联动。「清除部件联动」作用于当前部件，「清除伙伴联动」清空伙伴的物理规则。</p>
+  <h3>改变世界</h3><p>试试「切换到末日世界」「每隔 15 秒涨水」。进入建筑后，转动棱镜接通光路。花园里，按下一键会同时翻转自身和上下左右的灯。出门会回到原先的地方。</p>
+</dialog>
+<div id="zoom" class="glass">
+  <button data-icon="plus" id="in" aria-label="放大"></button>
+  <button data-icon="minus" id="out" aria-label="缩小"></button>
+  <button data-icon="focus" id="overview" aria-label="回到全景" title="回到全景"></button>
+  <button id="trace" hidden aria-pressed="false" title="在场景中查看实物位置">来源</button>
+</div>
+<div id="tooltip" hidden></div>
+<p id="toast" role="status">正在启动 Gizmo …</p>
+<footer>
+  <div id="agentBar" class="glass" hidden><span id="planStatus" role="status"></span><button id="takeOver">接手</button></div>
+  <div class="mind glass">
+    <button id="auto" data-icon="paw">自主</button>
+    <span id="thought"></span>
+    <button id="nearby" hidden aria-keyshortcuts="E"><kbd>E</kbd><span id="nearVerb"></span></button>
+    <button id="follow" data-icon="eye">跟随</button>
+  </div>
+  <section id="panel" class="glass">
+    <nav aria-label="世界干预">
+      <button id="map" data-icon="photo" hidden>物件映射</button>
+      <button id="light" data-icon="magic" hidden title="保持实物位置，在本机换一种世界。可在映射中还原">换个构想</button>
+      <button id="invent" data-icon="magic" title="让模型给这张桌面编写新玩法">新玩法</button>
+      <button data-op="ride" data-icon="train">乘车</button>
+      <button data-op="rain" data-icon="rain"><span>下雨</span></button>
+      <button data-op="flood" data-icon="tide"><span>涨水</span></button>
+      <button data-op="bridge" data-icon="bridge"><span>撤桥</span></button>
+      <button data-op="erupt" data-icon="volcano">喷发</button>
+    </nav>
+    <form id="say">
+      <input type="text" autocomplete="off" id="ask" maxlength="360" placeholder="让伙伴去灯塔，或说「10 秒后火山喷发」" aria-label="世界指令">
+      <button id="send" data-icon="send" aria-label="发送指令"></button>
+    </form>
+  </section>
+</footer>
+<dialog id="composer">
+  <div class="row"><h2>创造世界</h2><button class="close" data-icon="close" aria-label="关闭生成面板"></button></div>
+  <form id="build">
+    <div id="uploads"><label class="upload"><input type="file" id="photo" accept="image/*"><span data-icon="photo">桌面照片</span><img hidden alt="用户桌面"></label>
+      <button type="button" class="demo" data-photo="1"><img src="/*DESK1*/" alt="书本、铅笔和茶杯"><span>试用书桌</span></button>
+      <button type="button" class="demo" data-photo="2"><img src="/*DESK2*/" alt="键盘、鼠标和咖啡"><span>试用键盘</span></button>
+    </div>
+    <button type="button" id="clearPhoto" hidden>移除桌面照片</button>
+    <label id="reuseRow" hidden><input type="checkbox" id="reuse" checked><span id="reuseText"></span></label>
+    <label>世界设想<textarea id="prompt" maxlength="1200" placeholder="可留空。比如「我想要一个末日世界。杯子化作净水塔，键盘上有一朵花。下雨时，花朵变大。」"></textarea></label>
+    <div class="avatar-row"><label for="avatar">你的伙伴</label><div class="row"><input id="avatar" maxlength="240" placeholder="一只戴红围巾的小白猫"><label class="upload" title="上传参考形象"><input type="file" id="portrait" accept="image/*"><span data-icon="photo">参考图</span><img hidden alt="角色参考"></label></div></div>
+    <small>从机器人、狐狸、猫和兔子中匹配形象与配色，参考图也会印在背包上。</small>
+    <button type="button" id="clearPortrait" hidden>移除参考图</button>
+    <label>生成与自由指令<select id="provider"><option value="local">本机 · Qwen4-35B-A3B</option></select></label>
+    <label id="composeRow"><input type="checkbox" id="compose" checked>让模型编写专属玩法和房间，并模拟试玩</label>
+    <small id="privacy"></small>
+    <button class="gold" id="generate" data-icon="magic">生成并进入</button>
+    <div class="row" id="working" hidden><span id="progress" role="status"></span><button type="button" id="cancel">取消</button></div>
+    <p id="error" role="alert"></p>
+  </form>
+  <select id="samples" aria-label="选择已有模型样例"><option value="">直接试玩 · 桌面微缩与主题世界</option></select>
+  <div class="fileRow"><button id="ember">末日温室</button><button id="example">星屿环线</button><label class="fileButton">导入世界<input type="file" id="import" accept=".json"></label><a id="legacy" href="/tide">潮汐书岛 ↗</a></div>
+</dialog>
+<dialog id="gameEditor">
+  <div class="row"><h2>为这个世界编写玩法</h2><button class="close" data-icon="close" aria-label="关闭玩法面板"></button></div>
+  <form id="author">
+    <p id="authorScope"></p>
+    <select id="gameMode" aria-label="新玩法类型"><option value="game">新挑战 · 有目标和通关条件</option><option value="rule">新规则 · 重复触发和联动</option><option value="revise">修改当前玩法</option></select>
+    <textarea id="wish" maxlength="750" aria-label="玩法设想" placeholder="让桌上的物品一起解开一道谜题。我想进入一间会随着天气变化的密室。"></textarea>
+    <p id="programNote"></p>
+    <button class="gold" id="writeGame" data-icon="magic">编写并试玩</button>
+  </form>
+</dialog>
+<dialog id="journal">
+  <div class="row"><h2>世界记录</h2><button class="close" data-icon="close" aria-label="关闭世界记录"></button></div>
+  <h3 id="origin"></h3><p id="metrics"></p>
+  <label id="shellRow">列车外观<select id="shell"></select></label>
+  <section id="gameRecord" hidden>
+    <h3 id="scriptTitle"></h3><p id="scriptInfo"></p>
+    <details><summary>查看玩法脚本与实时状态</summary><pre id="scriptSource"></pre></details>
+    <div class="fileRow"><button id="reviseGame">修改玩法</button><button id="clearGame">移除玩法</button></div>
+  </section>
+  <h3>场景互动</h3><div class="chips" id="items"></div>
+  <p id="tips"></p>
+  <h3>伙伴足迹</h3><ol id="log"></ol>
+  <div class="fileRow"><button id="export">保存世界文件</button><button id="edit">编辑场景指令</button></div>
+  <div id="source" hidden><textarea id="program" spellcheck="false" aria-label="场景 JSON"></textarea><button id="apply">应用并重启</button><p id="invalid" role="alert"></p></div>
+</dialog>
+<dialog id="mapping">
+  <div class="row"><h2 id="mapTitle">原图对照</h2><button class="close" data-icon="close" aria-label="关闭对照"></button></div>
+  <p id="mapHelp"></p>
+  <div class="maps">
+    <div class="mapPane">
+      <h3 id="mapOrigin"></h3>
+      <div class="mapWindow"><div id="sourceFrame">
+        <img id="original" alt="本次生成使用的桌面图">
+        <div id="sourceShapes"></div><div id="bounds"></div><div id="sourceMarks"></div>
+      </div></div>
+    </div>
+    <div class="mapPane">
+      <h3>世界俯视图</h3>
+      <div class="mapWindow"><div id="plan"></div></div>
+    </div>
+  </div>
+  <div id="mapReadout" role="status"><strong id="mapPair"></strong><span id="mapOffset"></span></div>
+  <div id="objectList" class="chips"></div>
+  <div class="row mapActions">
+    <button id="visit" class="gold" data-icon="paw">去这里</button>
+    <button id="spark" class="glass" data-icon="magic"><span>唤醒</span></button>
+    <button id="restore" hidden>还原构想</button>
+    <button id="revise">校正实物</button>
+    <button id="addObject">＋ 补录实物</button>
+  </div>
+  <form id="correction" hidden>
+    <label>名称<input id="objectName" maxlength="16" required></label>
+    <label>实物类型<select id="objectType"></select></label>
+    <label>颜色<input type="color" id="objectColor"></label>
+    <label>旋转角度<input type="number" min="-180" max="180" id="objectAngle" required></label>
+    <label>投射成<select id="objectSpell"></select></label>
+    <button class="gold" id="correct">应用并重新开始</button>
+    <small id="mapNote" role="status"></small>
+    <button type="button" id="removeObject">移除此物并重新开始</button>
+  </form>
+</dialog>
+<script>/*GAME*/</script>
+</body></html>
