@@ -1,13 +1,14 @@
 import {animateRobot} from './robot.js'
 import * as T from 'three'
 import {put,shape,box,group,tube,aura,makePencil} from '../art.js'
-import {biped} from './biped.js'
+import {biped,ROBOT_SCALE} from './biped.js'
 import {harbor,loadHarbor} from './harbor.js'
 import {sea} from './sea.js'
 import {framing,easeFrame} from './framing.js'
 import {transition,birthFrame,settled} from './transition.js'
 import {terrain,mix} from './map.js'
 import {traces} from './traces.js'
+import {creations} from './creations.js'
 const PI=Math.PI
 function energyStation(scene){
   const g=group(scene)
@@ -35,6 +36,7 @@ export function graphics(view,sky){
   put(scene,new T.HemisphereLight('#fffcf5','#b4dce1',1.87))
   put(scene,new T.DirectionalLight('#c6ebff',.92),5,4,-6)
   const world=group(scene)
+  const artwork=creations(world)
   const station=energyStation(world),drawPhoto=transition(sky)
   let town
   loadHarbor().then(prop=>{town=harbor(world,prop)}).catch(error=>{
@@ -52,7 +54,7 @@ export function graphics(view,sky){
   shape(target,new T.TorusGeometry(.68,.032,7,68),'#fdffbb',0,0,0,true).rotation.x=PI/2
   for(const d of [-1,1])box(target,0,0,0,.5,.045,.056,'#ffffce',0,true).rotation.y=d*PI/4
   const halo=aura(world,0,0,0,2,'#ffdf77',.68)
-  let trail=null,lastTime=0,cameraFrame,cameraWorld
+  let lastTime=0,cameraFrame,cameraWorld
   function layout(m){
     const t=terrain(m)
     town.layout(m,t)
@@ -61,7 +63,7 @@ export function graphics(view,sky){
     pen.position.copy(mix(pl,pr,.5));pen.position.y+=.015
     pen.scale.set(dir.length()/4.97,.69,.69)
     pen.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),dir.normalize())
-    isle.visible=!!m.island
+    isle.visible=!!m.island&&!m.island.strokes
     if(m.island){isle.position.copy(m.island);isle.scale.set(m.island.r,1,m.island.r)}
     target.position.set(t.mid.x,.86,t.mid.z)
     return t
@@ -76,6 +78,7 @@ export function graphics(view,sky){
     if(!town)return
     const obj=ui.draft?{...s.map,...ui.draft}:s.map
     const land=layout(obj),p=s.pos
+    artwork.update(s,obj)
     const d=Math.min(.1,t-lastTime);lastTime=t
     const isHome=ui.home,clock=isHome?t:s.clock
     const elapsed=ui.birth?t-ui.birth:Infinity
@@ -100,24 +103,22 @@ export function graphics(view,sky){
     target.visible=ui.draw&&!isHome
     target.scale.setScalar(1+.07*Math.sin(t*5))
     const shown=isHome?mix(land.pl,land.pr,.49):p
-    const size=isHome?1.13:Math.max(.001,stage.robot)*.86
+    const size = ROBOT_SCALE * (isHome ? 1 : Math.max(.001, stage.robot))
     bot.base.position.set(shown.x,shown.y+(isHome?.157:p.road?.kind==='bridge'?.137:.069),shown.z)
+    if(s.aboard){
+      const leg=s.plan.chosen.legs[s.active.i]
+      const progress=s.active.t/leg.duration
+      const seated=leg.kind==='board'?progress:leg.kind==='land'?1-progress:1
+      bot.base.position.x+=.2*seated
+      bot.base.position.z+=.055*seated
+    }
     bot.base.scale.setScalar(s.fall?size*Math.max(0,1-s.fall.t*1.1):size)
     pose(s,isHome,t)
     halo.position.copy(bot.base.position);halo.visible=s.charging
     station.ring.scale.setScalar(1+(s.charging?.17:.045)*Math.sin(clock*5))
     showRoutes(s,ui,t,land,cam)
-    if(trail)trail.removeFromParent()
-    if(trail)trail.geometry.dispose()
-    trail=null
-    if(ui.stroke?.length>1){
-      const points=ui.stroke.map(o=>new T.Vector3(o.x,.84,o.z))
-      const geo=new T.BufferGeometry().setFromPoints(points)
-      trail=new T.Line(geo,ink);world.add(trail)
-    }
     renderer.render(scene,cam)
   }
-  const ink=new T.LineBasicMaterial({color:'#fff99e',depthTest:false})
   function mouse(e,y){
     ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
     const q=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),new T.Vector3())
@@ -126,7 +127,8 @@ export function graphics(view,sky){
   function hit(e){
     mouse(e,0)
     ray.params.Line.threshold=.2
-    if(isle.visible&&ray.intersectObject(isle,true).length)return 'island'
+    const platform=artwork.platform.visible?artwork.platform:isle
+    if(platform.visible&&ray.intersectObject(platform,true).length)return 'island'
     if(ray.intersectObject(pen,true).length)return 'pen'
     return null
   }

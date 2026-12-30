@@ -1,8 +1,9 @@
 import {clamp,dist,mix,pad,terrain,local,low,high,sample} from './map.js'
+import {berth,crossing,ferryPosition,otherBank} from './ferry.js'
 
 export const DT=1/60
 export const FAST=.48, SLOW=.13, EBB=-.42
-export const names={ridge:'山路',bridge:'笔桥',island:'跳岛',jump:'直跳',walk:'步行'}
+export const names={ridge:'山路',bridge:'笔桥',island:'跳岛',jump:'直跳',walk:'步行',boat:'乘船'}
 const speed=1.18
 export const waterAt=(s,t=0)=>clamp(s.water+s.rate*t,low,high)
 export function createWorld(map=sample()){
@@ -27,6 +28,11 @@ function objective(s){
   }
   if(s.energy<35||((s.job==='charge'||s.reserve)&&s.energy<92))
     return {id:'charge',name:'补充能量',target:t.station}
+  if (s.visitBank && m.boat) {
+    const right = s.visitBank === 'R'
+    return {id:'explore',name:'探索对岸',place:right?'高地':'庭院',
+      target:right ? local(m.R,-1.42,.43) : local(m.L,-.44,.71)}
+  }
   const places=[
     ['庭院',local(m.L,-.44,.71)],['瞭望台',local(m.L,1.69,-.6)],
     ['花圃',local(m.L,.44,1.03)],['高地',local(m.R,-1.42,.43)]
@@ -45,7 +51,8 @@ function leg(a,b,kind,g,edge=null){
   const short=jump&&(disc<0||len>duration*3.58+.0001)
   return {a,b,kind,g,edge,duration,short,range:duration*3.58,len}
 }
-export function position(e,time){
+export function position(e,time,level){
+  if (e.kind==='board'||e.kind==='sail'||e.kind==='land') return ferryPosition(e,time,level)
   const k=clamp(time/e.duration,0,1),p=mix(e.a,e.b,e.short?Math.min(k,e.range*k/e.len):k)
   if(e.kind==='jump')p.y=e.a.y+5.5*time-e.g*time*time/2
   if(k>=1&&!e.short)return {...e.b,...(!e.b.bank?{road:e.edge}:{})}
@@ -110,6 +117,15 @@ function routes(s,target){
       out.push(score(s,l,'island',target.bank==='I'&&returnLeg.short?'无法返回':''));continue
     }
     const fromL=p.bank==='L'
+    if (m.boat?.bank===p.bank) {
+      const legs = [...pre]
+      add(legs,p,berth(m,p.bank).shore)
+      const start = legs.reduce((sum,e)=>sum+e.duration,0)
+      const trip = crossing(s,p.bank,start)
+      legs.push(...trip)
+      add(legs,trip.at(-1).b,target)
+      out.push(score(s,legs,'boat'))
+    }
     for(const k of ['bridge','ridge']){
       if(k===via)continue
       const path=paths[k],end=path.length-1,l=[...pre]
@@ -134,12 +150,13 @@ export function predict(s,target=objective(s).target){return routes(s,target)}
 function drop(s,cause){
   if(s.fall)return
   s.why=cause;s.fall={v:0,t:0};s.flight=null;s.plan=null;s.active=null;s.walking=false
+  s.aboard=false
   log(s,cause+'，落水后从高地救起')
 }
 export function rethink(s,event=''){
   if(event)log(s,event)
   if(s.fall)return
-  if(s.flight){s.pending=true;return}
+  if(s.flight||s.aboard){s.pending=true;return}
   const {map:m,pos:p}=s
   if(p.road?.kind==='bridge'&&s.penChanged){
     s.penChanged=false
@@ -165,6 +182,8 @@ export function rethink(s,event=''){
   s.charging=false;s.walking=false;s.delay=0
   const short=options.find(x=>x.kind==='bridge')
   if(!chosen)s.why='没有安全路线，帮我挪笔或画岛吧'
+  else if(chosen.kind==='boat')s.why=short?.reason==='将被淹'?'桥会被淹，我坐船去高地':'坐船过去更快'
+  else if(options.some(r=>r.kind==='boat'&&r.ok))s.why=names[chosen.kind]+'比坐船快'
   else if(goal.id==='safe'){
     s.why=({ridge:short?.reason==='将被淹'?(s.water>.1?'低桥已被淹，沿山路继续走':'低桥会被淹，我走高处'):'沿山路去高地',
       bridge:'趁桥面还安全，赶快通过',jump:'现在可以直接跳到高地',
@@ -184,6 +203,7 @@ function arrive(s){
   const {goal,chosen,start}=s.plan
   s.active=null;s.walking=false
   if(!chosen)return
+  if(s.pos.bank===s.visitBank)s.visitBank=null
   log(s,goal.name+'，预计 '+chosen.cost.toFixed(1)+' 秒，实际 '+(s.clock-start).toFixed(1)+' 秒')
   if(goal.id==='safe')s.why='高地很安全，等水退了再出发'
   if(goal.id==='charge'){s.why='正在补充能量';s.charging=true;s.reserve=true}
@@ -193,6 +213,13 @@ function arrive(s){
   }
 }
 export function edit(s,key,value,label){
+  if(key==='sculpture'){
+    s.map.sculpture=value
+    log(s,label||'调整雕塑')
+    return
+  }
+  if (key==='boat' && s.aboard) return
+  if (key==='boat') s.visitBank=value ? otherBank(value.bank) : null
   if(key==='rate'){
     if(value>0&&s.job==='charge')s.reserve=true
     s.rate=value
@@ -209,13 +236,19 @@ function advance(s,dt){
     const run=s.active,legs=s.plan.chosen.legs,e=legs[run.i]
     const delta=Math.min(remain,e.duration-run.t)
     run.t+=delta;remain-=delta
-    s.walking=e.kind!=='jump'
+    s.aboard=e.kind==='board'||e.kind==='sail'||e.kind==='land'
+    s.walking=e.kind!=='jump'&&!s.aboard
     s.dir=Math.atan2(e.b.x-e.a.x,e.b.z-e.a.z)
-    s.flight=s.walking?null:e
-    s.pos=position(e,run.t)
+    s.flight=e.kind==='jump'?e:null
+    s.pos=position(e,run.t,s.water)
     if(run.t>=e.duration-1e-8){
-      s.pos=position(e,e.duration);s.flight=null
-      if(s.pending){
+      s.pos=position(e,e.duration,s.water);s.flight=null
+      if(e.kind==='sail'){
+        s.map.boat={...s.map.boat,bank:otherBank(s.map.boat.bank)}
+        log(s,'渡船靠岸')
+      }
+      if(e.kind==='land')s.aboard=false
+      if(s.pending&&!s.aboard){
         s.pending=false;rethink(s,'落地后重新判断');return
       }
       run.t=0
@@ -242,7 +275,7 @@ export function step(s,dt=DT){
   if(s.rate<0&&prev>=-.04&&s.water<-.04){rethink(s,'水位回落，恢复日常活动');return}
   if(s.job==='charge'&&s.charging&&s.energy>=92){
     s.reserve=false;rethink(s,'充电完成')
-  }else if(s.job==='explore'&&s.energy<35&&!s.flight){
+  }else if(s.job==='explore'&&s.energy<35&&!s.flight&&!s.aboard){
     rethink(s,'需要补能')
   }else if(s.delay>0&&(s.delay-=dt)<=0)rethink(s)
 }

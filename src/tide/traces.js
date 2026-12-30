@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {group,put,box} from '../art.js'
-import {biped} from './biped.js'
+import {biped,ROBOT_SCALE} from './biped.js'
 import {clamp} from './map.js'
 import {endTime,forecastAt,forecastClock} from './forecast.js'
 
@@ -124,10 +124,11 @@ function trace(parent){
     bot.base.visible=!hideGhost&&fade>.01
     if(!bot.base.visible)return
     bot.base.position.copy(point);bot.base.position.y+=.155
-    bot.base.scale.setScalar((focus?.6:.49)*(.55+.45*fade))
+    const ghostScale = ROBOT_SCALE * (focus ? 1 : .8)
+    bot.base.scale.setScalar(ghostScale * (.55 + .45 * fade))
     shade.opacity=(primary||focus?.56:.4)*frame.alpha*fade
     const jump=leg.kind==='jump'&&!done
-    bot.move(frame.time,done||jump?0:1,Math.atan2(leg.b.x-leg.a.x,leg.b.z-leg.a.z),jump,failed)
+    bot.move(frame.time,done||jump||leg.kind==='sail'?0:1,Math.atan2(leg.b.x-leg.a.x,leg.b.z-leg.a.z),jump,failed)
   }
 }
 

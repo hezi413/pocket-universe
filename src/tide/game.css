@@ -65,7 +65,35 @@ footer{width:100%;bottom:2.3%;text-align:center;pointer-events:none}
 #controls button.gold:hover{background:#ffe4a3!important}
 #controls b{display:block;height:25px;border-right:1px solid #ffffff30}
 #pace{color:var(--moon);padding:0 9px;font-size:12px}
-#draw svg{color:#ffcb77}
+#create svg{color:#ffcb77}
+#controls #create{background:#106061;border-color:#70e4ce;color:#b6fff2}
+.creating header,.creating #game,.creating #modal>.row{display:none}
+.creating #modal{inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;overflow:hidden;background:transparent;border:none;box-shadow:none;border-radius:0}
+.creating #modal::backdrop{background:#08263a17;backdrop-filter:none}
+#sketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.tools,.sketchBar{position:absolute;left:50%;transform:translateX(-50%)}
+.tools{top:3%;display:flex;align-items:center;border-radius:30px;gap:4px;padding:5px}
+.tools button{font-size:13px;min-height:34px;background:transparent;border-color:transparent;padding:0 12px}
+.tools button:hover{background:#ffffff20}
+#sketchSample{color:var(--moon)}
+.sketchBar{bottom:3%;padding:12px 16px 16px;border-radius:20px;width:min(540px,95vw)}
+.prompt{display:flex;gap:10px}
+#makeObject{min-width:80px;border-radius:12px}
+#description{flex:1;min-width:0;padding:10px 12px;font:inherit;font-size:16px;color:white;border:1px solid #558090;background:#0c3040;border-radius:12px}
+#description:focus{outline:2px solid var(--mint)}
+#description::placeholder{color:#bad0da}
+#ability{color:var(--mint);font-size:14px;min-height:21px;margin:0 0 8px}
+@media(max-height:530px){
+  .sketchBar{bottom:1%;padding:6px 10px 9px}
+  #ability{margin:0 0 3px;font-size:12px}
+  #description{padding:6px 10px}
+  .tools{top:1%;padding:2px}
+}
+@media(max-width:490px){
+  #controls #create svg,#controls #rise svg,#controls #ebb svg{display:none}
+  #controls{max-width:99vw}
+  #paths{width:96vw}
+}
 #mic{color:#99ffed}
 .help{margin-top:1.25vh;font-size:12px}
 dialog{max-width:min(590px,95vw);width:100%;max-height:92dvh;overflow:auto;padding:24px;color:white;background:linear-gradient(140deg,#204f61,#0e2e3e);border:1px solid #dbe8ff47;border-radius:26px;box-shadow:0 22px 120px #090f40c4}

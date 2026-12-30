@@ -1,6 +1,9 @@
 import * as T from 'three'
 import {group,box,ball,tube,batch,shape} from '../art.js'
 
+// The 1.745-unit rig stands about a quarter as tall as the waterfront houses.
+export const ROBOT_SCALE = 0.44
+
 // A single enamel cabin on two articulated boots. The preview shares the
 // silhouette and leg anchors but skips details that vanish at ghost scale.
 export function biped(parent,preview=false){

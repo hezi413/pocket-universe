@@ -21,7 +21,8 @@ export function animateRobot({base,parts,connect}){
     const panic=!!s.fall,air=!!s.flight,charging=s.charging
     const tired=s.energy<35&&!charging
     const safe=s.job==='safe'
-    const current=home?'home':panic?'fall':air?'jump':charging?'charge':
+    const seated=s.aboard && leg?.kind==='sail'
+    const current=home?'home':panic?'fall':air?'jump':seated?'ride':charging?'charge':
       !chosen?'help':!active?(safe?'shelter':'inspect'):safe?'escape':tired?'tired':'walk'
     const reset=world!==s||last>t
     if(reset){
@@ -49,6 +50,13 @@ export function animateRobot({base,parts,connect}){
     let face=leg?bearing(leg.a,leg.b):s.dir,look=face,pitch=-.13,roll=0,hop=0
     let bend=tired?.14:0
     switch(current){
+      case 'ride':
+        face*=.64
+        look=face+.22*Math.sin(3*t)
+        pitch=-.24
+        roll=.07*beat
+        bend=-.12
+        break
       case 'home':
         face=.17*Math.sin(t*.96)
         hop=pulse(age%5.6,.68)
@@ -119,6 +127,7 @@ export function animateRobot({base,parts,connect}){
     body.rotation.x=lean
     body.rotation.z=.105*k+(panic?.26*Math.sin(28*t):0)
     body.position.y=.2+.068*Math.abs(k)+.016*beat-.103*dip+.155*hop
+    if(seated)body.position.y-=.18
     if(charging)body.position.y+=.065*(1+Math.sin(5*t))
     else if(tired&&!air)body.position.y-=.066
     const light=panic?'#ff341a':charging?'#00f6be':tired?'#ff601b':'#ffce39'
@@ -145,6 +154,10 @@ export function animateRobot({base,parts,connect}){
         (.177-.038*sign)*jump+.11*hop+.122*Math.abs(kick)
       foot.rotation.x=.33*k*sign-.54*sign*jump+.94*kick
       foot.rotation.z=sign*(.13*jump+(panic?.51:0))
+      if(seated){
+        foot.position.set(sign*.25,.22,.36)
+        foot.rotation.x=-.56
+      }
     }
     connect()
   }

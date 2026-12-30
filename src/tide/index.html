@@ -38,7 +38,7 @@
 <button id="start" class="gold"><svg><use href="#i-start"/></svg>进入潮汐书岛</button>
 <button id="photo"><svg><use href="#i-cam"/></svg>从桌面生成</button>
 </div>
-<div id="note">用一支笔搭桥，画一座岛，或者让潮水涨起来。</div>
+<div id="note">画一艘船，告诉它能载人，看看机器人会怎么过河。</div>
 </main>
 <section class="playing" id="game">
 <div class="telemetry"><span id="source"></span><span id="time"></span><span id="level"></span></div>
@@ -53,16 +53,31 @@
 <button id="pace" title="切换涨水速度">快速</button>
 <button id="ebb"><svg><use href="#i-down"/></svg>退水</button>
 <b></b>
-<button id="draw"><svg><use href="#i-draw"/></svg><span>画岛</span></button>
+<button id="create" title="在世界里画画 (D)"><svg><use href="#i-draw"/></svg><span>造物</span></button>
 <button id="undo" aria-label="撤销编辑" title="撤销编辑"><svg><use href="#i-undo"/></svg></button>
 <button id="gravity" title="切换重力 (G)"><svg><use href="#i-gravity"/></svg><span>重力</span></button>
 <button id="mic" title="语音控制" aria-label="语音控制"><svg><use href="#i-voice"/></svg></button>
 </div>
-<div class="help">拖动铅笔或小岛　 /　点选路线看预演　 /　空格暂停　 /　R 复位</div>
+<div class="help">拖动铅笔或小岛　 /　D 造物　 /　空格暂停　 /　R 复位</div>
 </footer>
 </section>
 <dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭">×</button></div>
 <section id="history" hidden></section>
+<section id="workshop" hidden>
+<canvas id="sketch" aria-label="在水面上绘制物体"></canvas>
+<div class="tools glass">
+  <button id="eraseStroke"><svg><use href="#i-undo"/></svg>撤回一笔</button>
+  <button id="sketchSample">帆船示例</button>
+  <button id="cancelSketch">取消</button>
+</div>
+<div class="sketchBar glass">
+  <p id="ability" role="status"></p>
+  <div class="prompt">
+    <input id="description" maxlength="96" aria-label="物体和用途" autocomplete="off" placeholder="例如，红色小船，可以载人过河">
+    <button class="gold" id="makeObject" disabled>生成</button>
+  </div>
+</div>
+</section>
 <section id="experiment" hidden>
 <p>每次从相同的书岛、电量和起点开始。机器人按水位和落点重新计算路线。</p>
 <div class="choices">
