@@ -3,9 +3,9 @@ import * as T from 'three'
 import {put,shape,box,group,tube,aura,makePencil,makeBot} from '../art.js'
 import {harbor,loadHarbor} from './harbor.js'
 import {sea} from './sea.js'
-import {framing} from './framing.js'
+import {framing,easeFrame} from './framing.js'
 import {transition,birthFrame,settled} from './transition.js'
-import {terrain,lerp,mix} from './map.js'
+import {terrain,mix} from './map.js'
 import {traces} from './traces.js'
 const PI=Math.PI
 function energyStation(scene){
@@ -51,7 +51,7 @@ export function graphics(view,sky){
   shape(target,new T.TorusGeometry(.68,.032,7,68),'#fdffbb',0,0,0,true).rotation.x=PI/2
   for(const d of [-1,1])box(target,0,0,0,.5,.045,.056,'#ffffce',0,true).rotation.y=d*PI/4
   const halo=aura(world,0,0,0,2,'#ffdf77',.68)
-  let trail=null,lastTime=0,cameraFrame
+  let trail=null,lastTime=0,cameraFrame,cameraWorld
   function layout(m){
     const t=terrain(m)
     town.layout(m,t)
@@ -86,11 +86,10 @@ export function graphics(view,sky){
     pen.position.y+=stage.penHeight
     pen.scale.y=pen.scale.z=.69*stage.penWidth
     const frame=framing(s,ui,innerWidth,innerHeight)
-    if(!cameraFrame||elapsed<.1)cameraFrame=frame
-    for(const key of ['x','y','z','h','off']){
-      const speed=key==='h'&&frame.h>cameraFrame.h?9:6
-      cameraFrame[key]=lerp(cameraFrame[key],frame[key],1-Math.exp(-speed*d))
-    }
+    // Keep the screen-to-world mapping fixed while placing or dragging objects.
+    if(!cameraFrame||cameraWorld!==s||ui.draw)cameraFrame=frame
+    else if(!ui.draft)cameraFrame=easeFrame(cameraFrame,frame,d)
+    cameraWorld=s
     const {x,y,z,h,off}=cameraFrame,ar=innerWidth/innerHeight
     cam.position.set(x,y+40*Math.sin(stage.tilt),z+40*Math.cos(stage.tilt))
     cam.lookAt(x,y,z)

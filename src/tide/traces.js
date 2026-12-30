@@ -32,7 +32,8 @@ function waterLens(parent){
   canvas.width=384;canvas.height=72
   const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace
-  const tag=put(parent,new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false})))
+  const tag=put(parent,new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false})))
+  const footer=document.querySelector('footer')
   tag.renderOrder=5
   let last=''
   return (s,land,frame,cam)=>{
@@ -43,9 +44,17 @@ function waterLens(parent){
     plane.position.set(center.x,frame.level,center.z)
     plane.scale.set(Math.min(5.2,(s.map.R.x-s.map.L.x)*.52),2.12,1)
     mat.uniforms.opacity.value=opacity
-    const size=(cam.top-cam.bottom)/innerHeight*Math.min(167,innerWidth*.4)
+    const pixels=Math.min(167,innerWidth*.4)
+    const size=(cam.top-cam.bottom)/innerHeight*pixels
     tag.scale.set(size,size*72/384,1)
     tag.position.set(center.x,frame.level+.02,center.z+2.16+size*.17)
+    // Keep the tide readout above the controls when the camera tilts or zooms.
+    const edge=footer.getBoundingClientRect().top-8-pixels*36/384
+    tag.position.project(cam)
+    const xLimit=1-(pixels+16)/innerWidth
+    tag.position.x=clamp(tag.position.x,-xLimit,xLimit)
+    tag.position.y=Math.max(tag.position.y,1-2*edge/innerHeight)
+    tag.position.unproject(cam)
     tag.material.opacity=opacity
     const text='预测 +'+frame.ahead.toFixed(1)+'s  ·  水位 '+frame.level.toFixed(2)
     if(last===text)return
