@@ -252,14 +252,17 @@ export function makeBot(scene){
     })
   }}
 }
-const texCanvas=document.createElement('canvas')
-texCanvas.width=texCanvas.height=128
-const ct=texCanvas.getContext('2d')
-const grad=ct.createRadialGradient(64,64,0,64,64,64)
-grad.addColorStop(0,'#fff');grad.addColorStop(.35,'#ffffff76');grad.addColorStop(1,'#ffffff00')
-ct.fillStyle=grad;ct.fillRect(0,0,128,128)
-const texture=new T.CanvasTexture(texCanvas)
+let texture
 export function aura(p,x,y,z,size,col,opacity){
+  if(!texture){
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=128
+    const ct=canvas.getContext('2d')
+    const grad=ct.createRadialGradient(64,64,0,64,64,64)
+    grad.addColorStop(0,'#fff');grad.addColorStop(.35,'#ffffff76');grad.addColorStop(1,'#ffffff00')
+    ct.fillStyle=grad;ct.fillRect(0,0,128,128)
+    texture=new T.CanvasTexture(canvas)
+  }
   const a=put(p,new T.Sprite(new T.SpriteMaterial({map:texture,opacity,depthWrite:false,color:col,blending:T.AdditiveBlending})),x,y,z)
   a.scale.setScalar(size);return a
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {group,put,box,makeBot} from '../art.js'
+import {group,put,box} from '../art.js'
+import {biped} from './biped.js'
 import {clamp} from './map.js'
 import {endTime,forecastAt,forecastClock} from './forecast.js'
 
@@ -73,7 +74,7 @@ function trace(parent){
   const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false})
   const pts=put(root,new T.InstancedMesh(new T.IcosahedronGeometry(1,1),mat,280))
   pts.frustumCulled=false;pts.renderOrder=2
-  const bot=makeBot(root)
+  const bot=biped(root,true)
   const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false})
   bot.base.traverse(o=>{
     if(!o.isMesh)return
@@ -126,8 +127,7 @@ function trace(parent){
     bot.base.scale.setScalar((focus?.6:.49)*(.55+.45*fade))
     shade.opacity=(primary||focus?.56:.4)*frame.alpha*fade
     const jump=leg.kind==='jump'&&!done
-    bot.move(frame.time,done||jump?0:1,Math.atan2(leg.b.x-leg.a.x,leg.b.z-leg.a.z),false)
-    if(jump||failed)bot.parts.arms.forEach((arm,i)=>arm.rotation.z=(i?1:-1)*(jump?1.38:2.22))
+    bot.move(frame.time,done||jump?0:1,Math.atan2(leg.b.x-leg.a.x,leg.b.z-leg.a.z),jump,failed)
   }
 }
 

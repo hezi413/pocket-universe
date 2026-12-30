@@ -1,6 +1,7 @@
 import {animateRobot} from './robot.js'
 import * as T from 'three'
-import {put,shape,box,group,tube,aura,makePencil,makeBot} from '../art.js'
+import {put,shape,box,group,tube,aura,makePencil} from '../art.js'
+import {biped} from './biped.js'
 import {harbor,loadHarbor} from './harbor.js'
 import {sea} from './sea.js'
 import {framing,easeFrame} from './framing.js'
@@ -40,7 +41,7 @@ export function graphics(view,sky){
     document.getElementById('error').hidden=false
     console.error('Harbor models failed to load',error)
   })
-  const bot=makeBot(world),pen=makePencil(world),water=sea(world),showRoutes=traces(world)
+  const bot=biped(world),pen=makePencil(world),water=sea(world),showRoutes=traces(world)
   const pose=animateRobot(bot)
   const isle=group(world)
   tube(isle,0,-1.28,0,.933,.75,2.42,'#918e83',16)

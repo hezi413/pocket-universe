@@ -2,6 +2,8 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {batch,box,group,put,tube} from '../art.js'
 import {clamp,dist,local,mix} from './map.js'
+import {district,paving} from './district.js'
+import {wildlife} from './wildlife.js'
 import cafe from './harbor/01_CoralCafe.glb'
 import mint from './harbor/02_MintHouse.glb'
 import saffron from './harbor/03_SaffronHouse.glb'
@@ -27,6 +29,19 @@ export async function loadHarbor(){
     batch(scene)
     models[key]=scene.children.find(o=>o.isMesh)
   }))
+  // Reuse the authored façades, recolouring only stucco and roof vertices.
+  function repaint(key,source,colors){
+    const mesh=models[source].clone()
+    mesh.geometry=mesh.geometry.clone()
+    const rgb=mesh.geometry.attributes.color,c=new T.Color()
+    for(let i=0;i<rgb.count;i++){
+      const next=colors[c.fromBufferAttribute(rgb,i).getHexString()]
+      if(next){c.set(next);rgb.setXYZ(i,c.r,c.g,c.b)}
+    }
+    models[key]=mesh
+  }
+  repaint('rose','mint',{'6ab9af':'#eb8068','376175':'#903e39'})
+  repaint('blue','saffron',{'f6b243':'#6998bc','b5452c':'#385770'})
   return (root,key,x,y,z,size=1,yaw=0)=>{
     const mesh=put(root,models[key].clone(),x,y,z)
     mesh.scale.setScalar(size)
@@ -53,6 +68,7 @@ function waterfront(root,side,prop){
   for(let i=1;i<=14;i++)
     box(binding,ribbonX,-i*.1,2.072,i%5?.095:.225,.03,.012,'#fff4d5')
   batch(binding)
+  paving(town,side)
   const base=prop(island,'quay',0,-depth-1.35,0)
   base.scale.set(1.22,1,.965)
   const add=(key,x,z,size,yaw)=>prop(town,key,x,0,z,size,yaw)
@@ -168,6 +184,8 @@ export function ridge(parent,path,prop){
 
 export function harbor(world,prop){
   const banks=[waterfront(world,-1,prop),waterfront(world,1,prop)]
+  const districts=[district(world,-1,prop),district(world,1,prop)]
+  const harborLife=wildlife(world,prop)
   const sail=prop(world,'boat',0,0,0,1.02,.31)
   const markers=[[-2.1,3.79],[2.01,4.18],[2.36,4.63],[-2.46,3.32]].map(([x,z])=>
     prop(world,'buoy',x,0,z,.84))
@@ -193,7 +211,9 @@ export function harbor(world,prop){
   }
   let forming=false
   function update(m,water,time,stage,elapsed){
+    harborLife(m,water,time,elapsed)
     banks.forEach(({island,buildings},i)=>{
+      districts[i](i?m.R:m.L,time,stage,elapsed)
       island.position.y=(i?m.R:m.L).y+stage.books[i].lift
       if(forming||Number.isFinite(elapsed))for(const {mesh,size,start} of buildings){
         const u=clamp((elapsed-start)/.43,0,1)

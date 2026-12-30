@@ -43,7 +43,7 @@ export function framing(s,ui,width,height){
   const bottom=home?(ar<1?.23:.19):Math.min(.31,(height<530?74:height<631?98:149)/height)
   const room=Math.max(.27,1-top-bottom)
   const off=(1+top-bottom)*.5
-  const full=Math.max(17.5/ar,8.74/room)
+  const full=Math.max((home?21.8:17.5)/ar,8.74/room)
   const wide={x:0,y:.35,z:0,h:full,off}
   if(!ui.follow||home||ui.draw||ui.filter||ui.birth||s.fall||!s.plan?.chosen)return wide
   const p=s.pos

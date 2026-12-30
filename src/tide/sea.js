@@ -21,19 +21,31 @@ export function sea(parent){
       varying vec2 point;
       uniform vec4 a,b,isle,cliffs;
       uniform float clock,tide,level,ridge;
-      float coast(vec4 book){
+      float coast(vec4 book,float side){
         vec2 p=point-book.xy;
         float c=cos(book.z),s=sin(book.z);
         p=mat2(c,-s,s,c)*p;
         vec2 edge=abs(p)-vec2(2.415,1.92);
         float d=length(max(edge,0.))+min(max(edge.x,edge.y),0.)-.076;
-        return max(d,level-book.w);
+        d=max(d,level-book.w);
+        if(ridge>.92){
+          p.x*=side;
+          float deck=side<0.?.06:.63;
+          vec2 quay=abs(p-vec2(3.39,1.11))-vec2(.86,1.20);
+          float dock=max(length(max(quay,0.))-.07,level-deck+.27);
+          float headland=length(p-vec2(4.56,-1.19))-1.27;
+          float rocks=max(length(p-vec2(3.49,4.56))-.59,level+.69);
+          rocks=min(rocks,max(length(p-vec2(3.91,4.09))-.4,level+.94));
+          rocks=min(rocks,max(length(p-vec2(2.92,4.64))-.29,level+1.08));
+          d=min(d,min(rocks,min(dock,headland)));
+        }
+        return d;
       }
       float hash(vec2 p){return fract(sin(dot(p,vec2(17.13,71.77)))*15487.17);}
       void main(){
         vec2 p=point;
         float t=clock*.83;
-        float d=min(coast(a),coast(b));
+        float d=min(coast(a,-1.),coast(b,1.));
         d=min(d,length(p-isle.xy)-isle.z);
         if(ridge>0.)d=min(d,min(length(p-cliffs.xy),length(p-cliffs.zw))-ridge);
         float ripple=sin(p.x*4.6+t*1.4+sin(p.y*7.))*.016+sin(10.*p.y+2.*t)*.024;
