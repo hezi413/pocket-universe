@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {batch,box,group,put,tube} from '../art.js'
-import {dist,local,mix} from './map.js'
+import {clamp,dist,local,mix} from './map.js'
 import cafe from './harbor/01_CoralCafe.glb'
 import mint from './harbor/02_MintHouse.glb'
 import saffron from './harbor/03_SaffronHouse.glb'
@@ -78,7 +78,11 @@ function waterfront(root,side,prop){
   }
   for(const x of [-1.96,1.95])add('bollard',x,1.827,.93)
   prop(island,'ring',side*.559,-depth+.098,2.085,.87)
-  return {island,town}
+  // Start at the inner edge and work out towards the waterfront.
+  const buildings=town.children.map(mesh=>({
+    mesh,size:mesh.scale.x,start:.83+(side>0?.06:0)+.085*Math.abs(mesh.position.x)+.05*mesh.position.z
+  }))
+  return {island,buildings}
 }
 
 // Adapt the arch to both slopes of the simulated ridge, including custom photos.
@@ -187,18 +191,29 @@ export function harbor(world,prop){
     const p=local(m.R,-.3,4.21)
     sail.position.set(p.x,0,p.z)
   }
-  function update(m,water,time,grow){
-    banks.forEach(({island,town},i)=>{
-      const f=grow(.32+.09*i)
-      island.position.y=(i?m.R:m.L).y-2.72*(1-f)
-      town.scale.y=Math.max(.001,grow(.78+i*.08))
+  let forming=false
+  function update(m,water,time,stage,elapsed){
+    banks.forEach(({island,buildings},i)=>{
+      island.position.y=(i?m.R:m.L).y+stage.books[i].lift
+      if(forming||Number.isFinite(elapsed))for(const {mesh,size,start} of buildings){
+        const u=clamp((elapsed-start)/.43,0,1)
+        mesh.visible=u>0
+        mesh.scale.setScalar(size*(1-(1-u)**3+.095*Math.sin(Math.PI*u)**2))
+      }
     })
-    bridge.position.y=-3.5*(1-grow(.71))
-    bridge.visible=grow(.71)>.02
+    forming=Number.isFinite(elapsed)
+    // Lift the deck and its railings together from the waterline.
+    bridge.position.y=water*(1-stage.bridge)
+    bridge.scale.y=stage.bridge
+    bridge.visible=stage.bridge>0
+    sail.visible=stage.bridge>0
+    sail.scale.setScalar(1.02*stage.bridge)
     sail.position.y=water+.025*Math.sin(1.9*time)
     sail.rotation.z=.038*Math.sin(1.65*time)
     sail.rotation.x=.048*Math.sin(1.25*time)
     markers.forEach((o,i)=>{
+      o.visible=stage.bridge>0
+      o.scale.setScalar(.84*stage.bridge)
       o.position.y=water+.028*Math.sin(2.1*time+2*i)
       o.rotation.z=.107*Math.sin(time*1.71+i)
     })

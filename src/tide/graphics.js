@@ -4,8 +4,8 @@ import {put,shape,box,group,tube,aura,makePencil,makeBot} from '../art.js'
 import {harbor,loadHarbor} from './harbor.js'
 import {sea} from './sea.js'
 import {framing} from './framing.js'
-import {transition} from './transition.js'
-import {terrain,lerp,clamp,mix} from './map.js'
+import {transition,birthFrame,settled} from './transition.js'
+import {terrain,lerp,mix} from './map.js'
 import {traces} from './traces.js'
 const PI=Math.PI
 function energyStation(scene){
@@ -25,7 +25,7 @@ export function graphics(view,sky){
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-9,9,6,-6,.1,100)
-  const tilt=.59,ray=new T.Raycaster()
+  const ray=new T.Raycaster()
   const light=put(scene,new T.DirectionalLight('#ffe3bb',2.24),-6,10,5)
   light.castShadow=true
   light.shadow.mapSize.set(1536,1024)
@@ -78,12 +78,13 @@ export function graphics(view,sky){
     const d=Math.min(.1,t-lastTime);lastTime=t
     const isHome=ui.home,clock=isHome?t:s.clock
     const elapsed=ui.birth?t-ui.birth:Infinity
-    const grow=offset=>1-(1-clamp((elapsed-offset)/.62,0,1))**3
-    town.update(obj,s.water,clock,grow)
-    water(obj,land,s.water,clock,grow)
-    station.g.scale.setScalar(Math.max(.001,grow(.95)))
-    pen.visible=elapsed>.54
-    pen.scale.y=pen.scale.z=.69*grow(.54)
+    const stage=ui.birth?birthFrame(elapsed):settled
+    town.update(obj,s.water,clock,stage,elapsed)
+    water(obj,land,s.water,clock,stage)
+    station.g.scale.setScalar(Math.max(.001,stage.station))
+    pen.visible=stage.penWidth>0
+    pen.position.y+=stage.penHeight
+    pen.scale.y=pen.scale.z=.69*stage.penWidth
     const frame=framing(s,ui,innerWidth,innerHeight)
     if(!cameraFrame||elapsed<.1)cameraFrame=frame
     for(const key of ['x','y','z','h','off']){
@@ -91,15 +92,15 @@ export function graphics(view,sky){
       cameraFrame[key]=lerp(cameraFrame[key],frame[key],1-Math.exp(-speed*d))
     }
     const {x,y,z,h,off}=cameraFrame,ar=innerWidth/innerHeight
-    cam.position.set(x,y+40*Math.sin(tilt),z+40*Math.cos(tilt))
+    cam.position.set(x,y+40*Math.sin(stage.tilt),z+40*Math.cos(stage.tilt))
     cam.lookAt(x,y,z)
     Object.assign(cam,{top:h*off,bottom:h*(off-1),left:-h*ar*.5,right:h*ar*.5})
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
-    drawPhoto(ui.transition,elapsed,obj,land,cam)
+    drawPhoto(ui.transition,stage,obj,land,cam)
     target.visible=ui.draw&&!isHome
     target.scale.setScalar(1+.07*Math.sin(t*5))
     const shown=isHome?mix(land.pl,land.pr,.49):p
-    const size=isHome?1.13:Math.max(.001,grow(1.11))*.86
+    const size=isHome?1.13:Math.max(.001,stage.robot)*.86
     bot.base.position.set(shown.x,shown.y+(isHome?.157:p.road?.kind==='bridge'?.137:.069),shown.z)
     bot.base.scale.setScalar(s.fall?size*Math.max(0,1-s.fall.t*1.1):size)
     pose(s,isHome,t)

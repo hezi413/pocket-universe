@@ -5,7 +5,7 @@ import {high,low} from './map.js'
 // Measure shore distance in book-local coordinates. All lengths are world units.
 export function sea(parent){
   const uniforms={
-    clock:{value:0},tide:{value:0},level:{value:low},a:{value:new T.Vector4()},
+    clock:{value:0},tide:{value:0},level:{value:low},ridge:{value:1},a:{value:new T.Vector4()},
     b:{value:new T.Vector4()},isle:{value:new T.Vector4()},cliffs:{value:new T.Vector4()}
   }
   const material=new T.ShaderMaterial({
@@ -20,7 +20,7 @@ export function sea(parent){
     fragmentShader:`
       varying vec2 point;
       uniform vec4 a,b,isle,cliffs;
-      uniform float clock,tide,level;
+      uniform float clock,tide,level,ridge;
       float coast(vec4 book){
         vec2 p=point-book.xy;
         float c=cos(book.z),s=sin(book.z);
@@ -35,7 +35,7 @@ export function sea(parent){
         float t=clock*.83;
         float d=min(coast(a),coast(b));
         d=min(d,length(p-isle.xy)-isle.z);
-        d=min(d,min(length(p-cliffs.xy),length(p-cliffs.zw))-1.);
+        if(ridge>0.)d=min(d,min(length(p-cliffs.xy),length(p-cliffs.zw))-ridge);
         float ripple=sin(p.x*4.6+t*1.4+sin(p.y*7.))*.016+sin(10.*p.y+2.*t)*.024;
         float w=d+ripple;
         vec3 deep=mix(vec3(.285,.705,.763),vec3(.15,.528,.626),tide);
@@ -65,17 +65,18 @@ export function sea(parent){
     color:0x12465e,opacity:.22,depthWrite:false
   })),0,0,.006)
   shadow.receiveShadow=true
-  return (m,land,water,t,grow)=>{
+  return (m,land,water,t,stage)=>{
     surface.position.y=water
     uniforms.level.value=water
     uniforms.clock.value=t
     uniforms.tide.value=(water-low)/(high-low)
     for(const [i,book] of [m.L,m.R].entries())
-      (i?uniforms.b:uniforms.a).value.set(book.x,book.z,book.a,book.y-2.72*(1-grow(.32+.09*i)))
+      (i?uniforms.b:uniforms.a).value.set(book.x,book.z,book.a,book.y+stage.books[i].lift)
     const island=m.island
     if(island)uniforms.isle.value.set(island.x,island.z,island.r,0)
     else uniforms.isle.value.set(0,0,-10,0)
     const [,l,,r]=land.ridge
+    uniforms.ridge.value=stage.bridge
     uniforms.cliffs.value.set(l.x-.23,l.z,r.x+.23,r.z)
   }
 }
