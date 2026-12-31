@@ -316,3 +316,12 @@ nav button{white-space:nowrap}
   #focusCard,#quest,#roomHud{max-height:calc(100dvh - 168px);overflow:auto}
   body.indoor #panel #say{width:100%}
 }
+#mic,#speaker{padding:7px;border-radius:10px;flex:none}
+#speaker{color:#c1c9ea}
+#mic[aria-pressed=true]{color:#ffb0ad;background:#fb646533}
+#mic[aria-pressed=true] svg{fill:currentColor}
+#ask:read-only{color:var(--ice)}
+@media(max-width:900px) and (max-height:500px){
+  #panel #say{width:46%}
+  #mic,#speaker,#send{padding:6px}
+}

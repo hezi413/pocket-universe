@@ -1,3 +1,4 @@
+import {workshopVoice} from './voice.js'
 import {createRuntime} from './gizmo.js'
 import {viewport} from './view.js'
 import {example} from './example.js'
@@ -46,6 +47,10 @@ const icons={
   pause:'M8 5v14M16 5v14',play:'M7 4l12 8-12 8Z',plus:'M12 4v16M4 12h16',minus:'M4 12h16',
   magic:'M5 21l-2-2L16 6l2 2ZM14 8l2 2M6 2v6M3 5h6M19 13v6M16 16h6M19 1v3M17.5 2.5h3',
   restart:'M3 11a9 9 0 1 1 3 8M3 4v7h7',close:'M5 5l14 14M5 19L19 5',
+  mic:'M9 5a3 3 0 016 0v7a3 3 0 01-6 0ZM5 11v1a7 7 0 0014 0v-1M12 19v3M9 22h6',
+  cancelMic:'M6 6h12v12H6Z',
+  sound:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
+  silent:'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',
   send:'M3 11l18-8-7 18-3-7-8-3ZM11 14L21 3',
   photo:'M3 7h4l2-3h6l2 3h4v13H3ZM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
   eye:'M2 12Q12-4 22 12Q12 28 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
@@ -110,9 +115,24 @@ function hover(item,x,y){
 }
 const view=viewport($('scene'),$('sky'),pick,hover)
 const ui=playUI({get:()=>({runtime,current,paused,pause,exit:manualExit}),dispatch,view,toast,effect,effectLabel,takeOver})
-const agent=conductor({get:()=>runtime,toast,exit:leaveRoom,edit:steps=>ui.edit({op:'plan',steps},true),
+const voice=workshopVoice({mic:$('mic'),speaker:$('speaker'),input:$('ask'),toast,icon,submit:()=>submitCommand(true)})
+let spokenPlan=false,spokenDelivery
+const agent=conductor({get:()=>runtime,toast(message,duration){
+  toast(message,duration)
+  if(spokenPlan&&message&&!agent.active){
+    spokenPlan=false
+    voice.reply(message)
+  }
+},exit:leaveRoom,edit:steps=>ui.edit({op:'plan',steps},true),
   bind:c=>{current.program=bindClick(runtime.spec,current.program,c)}})
-function takeOver(){cancelTurn();agent.stop()}
+function takeOver(){
+  voice.cancel()
+  voice.hush()
+  spokenPlan=false
+  spokenDelivery=null
+  cancelTurn()
+  agent.stop()
+}
 function manualExit(){takeOver();leaveRoom()}
 $('takeOver').onclick=()=>{takeOver();runtime.sim.action('stop');toast('已接手')}
 $('perform').onclick=$('roomAgent').onclick=()=>{cancelTurn();agent.perform()}
@@ -250,6 +270,19 @@ function tick(ts){
       elapsed+=dt
       while(elapsed>=1/60){
         runtime.step();elapsed-=1/60
+        if(spokenDelivery){
+          const j=s.journey
+          if(j.done.has(spokenDelivery.index)){
+            voice.reply(s.message)
+            spokenDelivery=null
+          }else if(!j.work||j.index!==spokenDelivery.index){
+            voice.reply('委托还没有完成，我先停下了')
+            spokenDelivery=null
+          }else if(j.cargo!==spokenDelivery.cargo){
+            spokenDelivery.cargo=j.cargo
+            voice.reply('已带上'+j.cargo+'，去'+j.work.o.name)
+          }
+        }
         if(s.journey.door){enterRoom(s.journey.door);break}
         agent.tick()
         if(s!==runtime.sim)break
@@ -292,7 +325,7 @@ function cancelTurn(){
   if(turn)$('agentBar').hidden=true
   turn?.abort()
   turn=null
-  $('send').disabled=false
+  $('mic').disabled=$('send').disabled=false
 }
 function schedule(job){
   queue.push(job)
@@ -694,7 +727,7 @@ $('author').onsubmit=async e=>{
 function beginRequest(label){
   takeOver()
   const active=turn=new AbortController()
-  $('send').disabled=true
+  $('mic').disabled=$('send').disabled=true
   $('planStatus').textContent=label
   $('agentBar').hidden=false
   toast('')
@@ -719,17 +752,24 @@ async function writeGame(prompt,action,confirmed=false){
   }catch(err){if(!active.signal.aborted)toast('未更改世界 · '+err.message,7500)}
   finally{if(turn===active)cancelTurn()}
 }
-$('say').onsubmit=async e=>{
+$('say').onsubmit=e=>{
   e.preventDefault()
+  if(!$('ask').readOnly)submitCommand(false)
+}
+async function submitCommand(spoken){
+  const report=message=>{
+    toast(message)
+    if(spoken)voice.reply(message)
+  }
   const q=$('ask').value.trim()
   if(!runtime||!q||turn)return
   if(/^(取消定时|清空定时任务)$/.test(q)){
     queue=[];$('ask').value=''
-    return toast('已取消本局定时指令')
+    return report('已取消本局定时指令')
   }
   const timing=q.match(/^(?:(\d{1,3})\s*秒后|每隔?\s*(\d{1,3})\s*秒)/)
   const delay=Number(timing?.[1]||timing?.[2])
-  if(timing&&(!delay||queue.length>=12))return toast('定时范围 1～999 秒，最多同时安排 12 条')
+  if(timing&&(!delay||queue.length>=12))return report('定时范围 1～999 秒，最多同时安排 12 条')
   const text=q.slice(timing?.[0].length||0)
   const context=observation()
   let action=intent(text,context.world,runtime.sim.game)
@@ -738,24 +778,37 @@ $('say').onsubmit=async e=>{
     catch{action=null}
   }
   if(!action){
-    if(localFile)return toast('离线模式可使用快捷指令')
+    if(localFile)return report('离线模式可使用快捷指令')
     if(models[provider.value]?.cloud&&!confirm('用当前云端模型理解这条指令？将发送指令、物件名称、可编辑部件和选中状态，不会发送原图。'))return
     const active=beginRequest('正在根据场景和当前状态规划')
     try{
       const result=await request({mode:'act',prompt:text,...context},active.signal)
       if(active.signal.aborted)return
       action=result.program
-    }catch(err){if(!active.signal.aborted)toast(err.message);return}
+    }catch(err){if(!active.signal.aborted)report(err.message);return}
     finally{if(turn===active)cancelTurn()}
   }
-  if(action.op==='none')return toast('没有执行这条指令。需要新机关时，可以点「新玩法」描述触发条件和效果。')
+  if(action.op==='none')return report('没有执行这条指令。需要新机关时，可以点「新玩法」描述触发条件和效果。')
   if(action.op==='compose'){
-    if(timing)return toast('请把触发时间写在新玩法的规则里')
+    if(timing)return report('请把触发时间写在新玩法的规则里')
     if(!await writeGame(text,action))return
   }else if(timing){
     schedule({time:runtime.sim.t+delay,interval:timing[2]?delay:0,request:action,label:text})
-    toast('已安排 · '+q+'。输入「取消定时」可清空')
-  }else dispatch(action)
+    report('已安排 · '+q+'。输入「取消定时」可清空')
+  }else{
+    dispatch(action)
+    if(spoken){
+      spokenPlan=agent.active
+      if(action.op==='deliver'){
+        const {journey:j,message}=runtime.sim
+        if(j.work?.carryOn)spokenDelivery={index:j.index,cargo:j.cargo}
+        voice.reply(paused&&spokenDelivery?'收到，继续播放后出发':message)
+      }else{
+        const feedback=$('toast').hidden?'':$('toast').textContent
+        voice.reply(feedback||(action.op==='stop'?'我停下了':'收到'))
+      }
+    }
+  }
   $('ask').value=''
   $('ask').blur()
 }
