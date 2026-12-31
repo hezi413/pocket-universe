@@ -195,8 +195,7 @@ export async function authorGame(input,options){
     }catch(e){
       const reason=String(e.message).slice(0,230)
       entry.issue=reason
-      const extra=input.provider==='local'&&canRetryLogic&&remaining()>18000
-      const last=extra?5:canRetryLogic&&remaining()>10500?3:2
+      const last=canRetryLogic&&remaining()>10500?3:2
       if(signal.aborted||!answer||attempt>=last)throw Error(reason)
       repair={reason,previous:answer.slice(0,6800),restart:attempt===1||attempt===3}
     }finally{entry.ms=Math.round(performance.now()-start)}

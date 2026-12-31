@@ -65,7 +65,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>icon(el,el.dataset.icon))
 const composer=$('composer'),journal=$('journal'),provider=$('provider')
 const effectNames={activate:'点亮',rain:'雨天',flood:'潮汐',ride:'乘车',bridge:'撤桥 / 恢复',erupt:'喷发'}
 const localFile=location.protocol==='file:'
-let runtime,current,paused=false,noticeTimer,queue=[],task,turn,images={},models={},measurement
+let runtime,current,paused=false,noticeTimer,queue=[],task,turn,images={},cloudModel,measurement
 function toast(message,duration=3500){
   clearTimeout(noticeTimer)
   $('toast').hidden=!message
@@ -624,23 +624,21 @@ $('clearPhoto').onclick=()=>preview('photo')
 $('clearPortrait').onclick=()=>preview('portrait')
 for(const btn of document.querySelectorAll('.demo'))btn.onclick=()=>preview('photo',btn.querySelector('img').src)
 function notice(){
-  const cloud=models[provider.value]?.cloud
+  const cloud=!localFile
   $('reuseRow').hidden=!measurement
   if(measurement)$('reuseText').textContent='沿用上次识别的 '+measurement.rows.length+' 件实物与位置'
-  $('privacy').textContent=localFile?'离线模式可试玩和导入。AI 生成请使用 npm start。':cloud?
+  $('privacy').textContent=localFile?'离线模式可试玩和导入。AI 生成请使用 npm start。':cloudModel?.configured===false?'服务端未配置 OPENAI_API_KEY，暂时不能生成世界。':
     measurement&&$('reuse').checked?'将通过 Next Router 发送实物名称、位置、颜色、提示词和所选角色图，消耗额度。桌面照片只留在本机。自由指令会发送场景摘要。':
-    '将通过 Next Router 发送提示词和所选图片并消耗额度。自由指令还会发送场景摘要。':
-    '仅调用本机服务，图片不上传云端。快捷指令直接执行。'
+    '将通过 Next Router 发送提示词和所选图片并消耗额度。自由指令还会发送场景摘要。'
   $('privacy').classList.toggle('cloud',!!cloud)
-  if(cloud&&$('compose').checked)$('privacy').textContent+=' 专属玩法会额外发送场景摘要并消耗额度。'
+  if(cloud&&cloudModel?.configured!==false&&$('compose').checked)$('privacy').textContent+=' 专属玩法会额外发送场景摘要并消耗额度。'
 }
-provider.onchange=notice
 $('compose').onchange=notice
 $('reuse').onchange=notice
 async function request(payload,signal){
-  const model=provider.value
+  if(cloudModel?.configured===false)throw Error('服务端未配置 OPENAI_API_KEY，请配置后重启服务')
   const r=await fetch('/api/world',{method:'POST',headers:{'content-type':'application/json'},signal,
-    body:JSON.stringify({seed:0,prompt:'',avatar:'',...payload,provider:model,cloud:!!models[model]?.cloud})})
+    body:JSON.stringify({seed:0,prompt:'',avatar:'',...payload,provider:'api',cloud:true})})
   const data=await r.json()
   if(!r.ok)throw Error(data.error||'请求未完成')
   return data
@@ -710,7 +708,7 @@ function openEditor(revise=false){
   $('gameMode').onchange=()=>$('programNote').textContent=(runtime.sim.game?
     $('gameMode').value==='rule'?'追加到当前玩法，保留进度。新规则和原挑战都会重新试玩。':'会替换当前玩法，可输入「撤销」恢复。':
     '保留当前布局和伙伴位置。')+
-    (models[provider.value]?.cloud?'使用已选云端模型，发送指令和场景摘要。修改时还会发送原玩法。':'使用本机模型，照片无需再次识别。')
+    '使用云端模型，发送指令和场景摘要。修改时还会发送原玩法。'
   $('gameMode').onchange()
   $('gameEditor').showModal()
   $('wish').focus()
@@ -738,8 +736,8 @@ function beginRequest(label){
 async function writeGame(prompt,action,confirmed=false){
   if(localFile)return toast('编写新玩法需要本机服务。已有玩法可直接离线试玩。')
   if(runtime.spec.room)return toast('先返回地面，再改写玩法')
-  if(models[provider.value]?.cloud&&!confirmed&&!confirm('使用已选云端模型编写玩法？发送指令和场景摘要，修改时还会发送原玩法，不发照片。'))return
-  const active=beginRequest('正在编写并模拟试玩 · '+(models[provider.value]?.name||'本机模型'))
+  if(!confirmed&&!confirm('使用已选云端模型编写玩法？发送指令和场景摘要，修改时还会发送原玩法，不发照片。'))return
+  const active=beginRequest('正在编写并模拟试玩 · '+provider.textContent)
   try{
     const result=await request({mode:'game',base:current.program,seed:current.seed,prompt,
       selected:runtime.sim.selected,rule:!!action.rule,revise:!!action.revise},active.signal)
@@ -806,7 +804,7 @@ async function submitCommand(spoken){
   }
   if(!action){
     if(localFile)return report('离线模式可使用快捷指令')
-    if(models[provider.value]?.cloud&&!confirm('用当前云端模型理解这条指令？将发送指令、物件名称、可编辑部件和选中状态，不会发送原图。'))return
+    if(!confirm('用当前云端模型理解这条指令？将发送指令、物件名称、可编辑部件和选中状态，不会发送原图。'))return
     const active=beginRequest('正在根据场景和当前状态规划')
     try{
       const result=await request({mode:'act',prompt:text,...context},active.signal)
@@ -842,8 +840,9 @@ async function submitCommand(spoken){
 async function start(){
   if(localFile){$('legacy').href='pocket-universe.html';$('generate').disabled=true;$('invent').hidden=$('reviseGame').hidden=true}
   else fetch('/api/models').then(r=>r.json()).then(data=>{
-    models=data
-    provider.replaceChildren(...Object.entries(models).map(([id,m])=>new Option((m.cloud?'云端 · ':'本机 · ')+m.name,id)))
+    cloudModel=data.api
+    provider.textContent='云端 · '+cloudModel.name
+    $('generate').disabled=!cloudModel.configured
     notice()
   }).catch(()=>toast('模型服务不可用，示例世界仍可游玩'))
   notice()

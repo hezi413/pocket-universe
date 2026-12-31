@@ -40,7 +40,7 @@ export function inputs({enter,changeWater,dismiss}){
     $('editor').hidden=$('generate').hidden=false
     const ai=location.hostname==='127.0.0.1'&&location.port!=='4175'
     $('detect').hidden=!ai
-    guide('当前为初始标记，拖动圆点对齐实物。'+(ai?'也可用本机 Qwen2.5-VL 预填。':'此版本使用手动标定。'))
+    guide('当前为初始标记，拖动圆点对齐实物。'+(ai?'也可用云端 gpt-6.1-terra 预填。':'此版本使用手动标定。'))
     paint()
   }
   $('import').onclick=()=>$('file').click()
@@ -82,8 +82,9 @@ export function inputs({enter,changeWater,dismiss}){
     show(c,640,400,'示意图')
   }
   $('detect').onclick=async()=>{
+    if(!confirm('通过 Next Router 将这张照片发送给 gpt-6.1-terra 定位书和笔？将消耗额度。'))return
     request=new AbortController();const token=++id
-    $('detect').disabled=true;guide('本机模型正在定位书和笔，可随时拖动标记改为手动。')
+    $('detect').disabled=true;guide('云端模型正在定位书和笔，可随时拖动标记改为手动。')
     const input=document.createElement('canvas')
     input.width=input.height=980
     const q=input.getContext('2d'),r=980/Math.max(photo.width,photo.height)
@@ -91,7 +92,7 @@ export function inputs({enter,changeWater,dismiss}){
     q.fillStyle='#dad1bd';q.fillRect(0,0,980,980);q.drawImage(photo,dx,dy,980-dx*2,980-dy*2)
     try{
       const res=await fetch('/vision',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({jpeg:input.toDataURL('image/jpeg',.88).split(',')[1]}),signal:request.signal})
+        body:JSON.stringify({cloud:true,jpeg:input.toDataURL('image/jpeg',.88).split(',')[1]}),signal:request.signal})
       if(!res.ok)throw Error()
       const {boxes}=await res.json()
       if(token!==id)return
@@ -106,7 +107,7 @@ export function inputs({enter,changeWater,dismiss}){
       }
       guide('已定位 '+boxes.filter(Boolean).length+'/3 个物品。请校正书心、笔端和斜度，缺失项保留初始标记。')
       paint()
-    }catch{if(token===id)guide('本机识别不可用，请直接拖动标记校正。')}
+    }catch{if(token===id)guide('云端识别不可用，请直接拖动标记校正。')}
     finally{if(token===id)$('detect').disabled=false}
   }
   function point(e){

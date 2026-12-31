@@ -50,7 +50,7 @@
 
 ### 伙伴怎样执行指令
 
-[指令识别](../src/workshop/intent.js)先在本机按物件、部件和当前动作匹配整句话。其他表达交给所选模型规划，模型能看到选中状态、目标、机关动词、位置、天气和当前数值。一次指令最多 12 步。批量外观修改先在副本检查，整组生效或整组拒绝。行走、跳跃、开关等操作依次执行，已发生的物理动作无法回滚。WASD、方向键或「接手」可以中止路线。
+[指令识别](../src/workshop/intent.js)先在本机按物件、部件和当前动作匹配整句话。其他表达经确认后交给云端模型规划，模型能看到选中状态、目标、机关动词、位置、天气和当前数值。一次指令最多 12 步。批量外观修改先在副本检查，整组生效或整组拒绝。行走、跳跃、开关等操作依次执行，已发生的物理动作无法回滚。WASD、方向键或「接手」可以中止路线。
 
 「提示一步」给出下一步建议。「交给伙伴」优先使用通过模拟的路线。对仅依赖机关操作顺序的挑战，已完成的步骤与验证路线一致时，会从下一步接着走。其他情况下，[搜索器](../src/workshop/solve.js)从当前变量和室内外位置枚举实际可用动作。[执行器](../src/workshop/pilot.js)逐步检查抵达、触发、跳跃落地和进出房间。在状态改变后，它可再规划一次。搜索受步数和计算量限制，无法保证找到每条可行路线，也不会直接修改变量凑答案。
 
@@ -68,7 +68,7 @@
 
 打开「原图对照」仔细核对。左侧的框是照片里的位置，右图的同一编号是物件在世界里的实际落点。两图共享比例与坐标。点编号后，金色边缘标出世界里的占地轮廓。下方显示落点偏移、占地长宽比或立式地标高宽比。如果为通行缩小了地标，还会显示它占初始估算尺寸的百分比。没有原图时显示实物框示意。
 
-同一张图换模型时，默认勾选「沿用上次识别的实物与位置」，沿用最近生成或校正的实物框、角度和颜色。取消勾选会独立识别。清除照片、改选另一张图或刷新页面会清除本页的复用记录。
+同一张图再次生成时，默认勾选「沿用上次识别的实物与位置」，沿用最近生成或校正的实物框、角度和颜色。取消勾选会独立识别。清除照片、改选另一张图或刷新页面会清除本页的复用记录。
 
 - 选中物件后校正。轻点原图移动框的中心，拖动重画框，可修改名称、类别、颜色、角度或世界里的用途。
 - 漏检时补录实物，拖出选框，选择类别并填入不重复的名称。每张照片最多保留 16 件。
@@ -78,9 +78,8 @@
 
 ## 接入模型
 
-- 默认本机。详见 [Qwen4 启动与冷启动成本](LOCAL-INFERENCE.md)。若已运行其他兼容服务，可以设置 `WORLD_LOCAL_URL` 和 `WORLD_LOCAL_MODEL`。服务端只接受本机 HTTP 回环地址，目标需要支持 Chat Completions、图像输入、JSON 模式以及 Qwen 的关闭推理参数。
-- 设置 `NEXT_ROUTER_API_KEY` 后重启 Node 进程，界面出现云端选项。可用 `WORLD_API_MODEL`、`WORLD_FAST_MODEL` 分别覆盖两个模型名。密钥留在服务端，切勿提交 `.env`。接口配置可参考 [Next Router 快速开始](https://credits.next-router.org/guide/quickstart) 和 [可用资源](https://credits.next-router.org/guide/resources)。
-- 界面将桌面照与参考图分别缩放至最长边 960 和 400 像素并编码成 JPEG。选择云端并提交后，首次识别发送桌面照，创作阶段发送实物名称、位置、颜色、提示词和可选角色图。复用实物框时，桌面照只送到本机服务，不再转发给云端。理解自由指令时另行确认云端调用。本机失败不会切换到云端。
+- 服务端通过 [Next Router](https://credits.next-router.org/guide/quickstart) 的 Chat Completions 接口调用 `gpt-6.1-terra`。启动前注入 `OPENAI_API_KEY`，也可在根目录 `.env` 设置。环境变量优先，修改后重启。切勿提交密钥。
+- 界面将桌面照与参考图分别缩放至最长边 960 和 400 像素并编码成 JPEG。提交后，首次识别发送桌面照，创作阶段发送实物名称、位置、颜色、提示词和可选角色图。复用实物框时，桌面照只送到本机服务，不再转发给云端。理解自由指令时另行确认云端调用。缺少密钥时可以试玩存档和使用本地快捷指令。
 - 准备基础世界时，照片先识别物品，再按编号构想世界。复用布局或纯文字生成省去识别。校验失败或响应中断且已用时不超过 32.5 秒时，基础世界最多额外请求一次。勾选专属玩法后会再编写和验证事件，需要室内时再设计机关几何。模型请求共享 53 秒时限，浏览器上传与渲染另计。
 - 单独点「新玩法」不重发照片。编写玩法时发送设想、场景摘要、可用部件和选中物件。修改玩法时会附带原有规则。云端理解对话指令需另行确认，只发送场景和状态摘要与指令，限时 14 秒，校验失败可以修复一次。
 - 实物识别输出上限为 1600 个 token，照片创作上限为 2600 个 token。若创作在末尾的 `extras` 达到长度限制，服务会保留完整的实物和投射用途，重新校验，并提示缺少额外景物。实物或用途列表不完整时按校验失败处理。
@@ -231,22 +230,22 @@ node scripts/verify-bench.mjs --strict examples/workshop/{studio,ember,pulse,ste
 node scripts/verify-bench.mjs examples/workshop/*-railway.json examples/workshop/*-desk.json examples/workshop/*-custom.json
 ```
 
-要用现有本机推理服务重新生成，可运行以下命令。
+以下生成命令会向 Next Router 发送测试图片或提示词并消耗额度。
 
 ```sh
-TASK=photo BENCH_DIR=dist/photo-run node scripts/compare-worlds.mjs local
-node scripts/verify-bench.mjs --strict dist/photo-run/local-photo.json
-node scripts/compare-worlds.mjs local
+TASK=photo BENCH_DIR=dist/photo-run node scripts/compare-worlds.mjs api
+node scripts/verify-bench.mjs --strict dist/photo-run/api-photo.json
+node scripts/compare-worlds.mjs api
 node scripts/verify-bench.mjs
 ```
 
-前两条只跑书桌图，后两条跑完[全部五题](../scripts/compare-worlds.mjs)并重放默认目录 `dist/world-bench` 中的记录。`TASK` 可选 `photo`、`devices`、`railway`、`desk`、`custom`。用 `BENCH_DIR` 指定新目录可以保留上一次的结果。同目录重跑会覆盖同名记录，失败时也会保存错误。选择 `node scripts/compare-worlds.mjs local api fast` 会额外调用两档云端模型，发送测试图和提示词并消耗额度。验证脚本加 `--json` 查看逐项结果，加 `--strict` 让结构缺项或物理失败返回非零退出码。
+前两条只跑书桌图，后两条跑完[全部五题](../scripts/compare-worlds.mjs)并重放默认目录 `dist/world-bench` 中的记录。`TASK` 可选 `photo`、`devices`、`railway`、`desk`、`custom`。用 `BENCH_DIR` 指定新目录可以保留上一次的结果。同目录重跑会覆盖同名记录，失败时也会保存错误。验证脚本加 `--json` 查看逐项结果，加 `--strict` 让结构缺项或物理失败返回非零退出码。
 
 另有可选的 `play` 题。用合成键盘图要求末日主题、杯子水塔、键盘花朵、雨天生长，以及从水塔取水浇花。检查程序里的实际目标与联动，并模拟取送。
 
 ```sh
-TASK=play BENCH_DIR=dist/play-run node scripts/compare-worlds.mjs local
-node scripts/verify-bench.mjs --strict dist/play-run/local-play.json
+TASK=play BENCH_DIR=dist/play-run node scripts/compare-worlds.mjs api
+node scripts/verify-bench.mjs --strict dist/play-run/api-play.json
 ```
 
 一次本机预热测试用时 2.87 秒，云端 Astra 一次返回途中中断，重新提交后用时 35.10 秒。成功的两份程序合计可达 10/10 处景物，完成 6/6 次取物或送达。云端场景为保留通道省去一件附加装饰。计时来自服务端，没有把失败尝试的等待时间加到成功的请求中。

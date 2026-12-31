@@ -116,7 +116,7 @@
     <div class="avatar-row"><label for="avatar">你的伙伴</label><div class="row"><input id="avatar" maxlength="240" placeholder="一只戴红围巾的小白猫"><label class="upload" title="上传参考形象"><input type="file" id="portrait" accept="image/*"><span data-icon="photo">参考图</span><img hidden alt="角色参考"></label></div></div>
     <small>从机器人、狐狸、猫和兔子中匹配形象与配色，参考图也会印在背包上。</small>
     <button type="button" id="clearPortrait" hidden>移除参考图</button>
-    <label>生成与自由指令<select id="provider"><option value="local">本机 · Qwen4-35B-A3B</option></select></label>
+    <label>生成与自由指令<span id="provider">云端 · gpt-6.1-terra</span></label>
     <label id="composeRow"><input type="checkbox" id="compose" checked>让模型编写专属玩法和房间，并模拟试玩</label>
     <small id="privacy"></small>
     <button class="gold" id="generate" data-icon="magic">生成并进入</button>

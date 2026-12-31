@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {syncBuiltinESMExports} from 'node:module'
 import {Readable} from 'node:stream'
 import {text} from 'node:stream/consumers'
 import {EventEmitter} from 'node:events'
@@ -12,8 +11,8 @@ import {example} from '../src/workshop/example.js'
 import studio from '../examples/workshop/studio.json' with {type:'json'}
 import pulse from '../examples/workshop/pulse.json' with {type:'json'}
 
-const host='localhost:4183',local='http://127.0.0.1:18084',cloud='https://api.openai-next.com'
-const input={mode:'build',provider:'local',prompt:'造一座星盘',avatar:'狐狸',seed:321,
+const host='localhost:4183',cloud='https://api.openai-next.com'
+const input={mode:'build',provider:'api',cloud:true,prompt:'造一座星盘',avatar:'狐狸',seed:321,
   jpeg:'/9j/AAAA',portrait:'/9j/BBBB'}
 
 const inventory=studio.program.objects.map(r=>r.slice(0,9))
@@ -35,17 +34,12 @@ test('transport is opt-in, distinguishing negative requests from unrelated wordi
 // Neither the service's import-time configuration nor its HTTP dispatchers
 // should see developer credentials, photos or live providers.
 async function loadAPI(t){
-  const env=t.mock.property(process,'env',{NEXT_ROUTER_API_KEY:'test-only',WORLD_LOCAL_URL:local+'/v1/'})
-  const read=t.mock.method(fs,'readFileSync',()=>'')
-  syncBuiltinESMExports()
+  const env=t.mock.property(process,'env',{OPENAI_API_KEY:'test-only'})
   try{
     const api=await import('../server/world-agent.mjs')
-    process.env.WORLD_LOCAL_URL='http://example.invalid/v1/'
-    await assert.rejects(import('../server/world-agent.mjs?nonlocal'),/仅支持本机地址/)
+    assert.deepEqual(api.providers,{api:{name:'gpt-6.1-terra',cloud:true,configured:true}})
     return api
   }finally{
-    read.mock.restore()
-    syncBuiltinESMExports()
     env.mock.restore()
   }
 }
@@ -59,8 +53,9 @@ test('workshop API request boundaries and model validation',async t=>{
   t.after(async()=>{setGlobalDispatcher(original);await agent.close()})
   const {worldAPI}=await loadAPI(t)
   const history=agent.getCallHistory()
+  const bodyOf=async c=>typeof c.body==='string'?c.body:text(c.body)
   const intercept=origin=>agent.get(origin).intercept({method:'POST',path:'/v1/chat/completions'})
-  const answer=(data,origin=local)=>intercept(origin).reply(200,{
+  const answer=(data,origin=cloud)=>intercept(origin).reply(200,{
     choices:[{message:{content:JSON.stringify(data)}}],usage:{prompt_tokens:11,completion_tokens:23}
   })
   async function post(data={},headers={}){
@@ -80,7 +75,7 @@ test('workshop API request boundaries and model validation',async t=>{
     for(const headers of [{origin:'http://example.invalid'},{origin:undefined},{host:'localhost:4184'},{'content-type':'text/plain'}]){
       assert.equal((await post({},headers)).status,403)
     }
-    for(const data of [{jpeg:'https://example.invalid/p.jpg'},{portrait:'invalid'},{provider:'api'},{provider:'fast',cloud:'true'}]){
+    for(const data of [{jpeg:'https://example.invalid/p.jpg'},{portrait:'invalid'},{cloud:false},{cloud:'true'},{provider:'local'},{provider:'fast'}]){
       assert.equal((await post(data)).status,400)
     }
     assert.equal(history.calls().length,0)
@@ -94,9 +89,11 @@ test('workshop API request boundaries and model validation',async t=>{
     assert.equal(status,200)
     assert.deepEqual(data.program,studio.program)
     assert.deepEqual(data.usage.map(a=>a.stage),['measure','measure','design'])
-    assert.deepEqual(history.calls().map(c=>c.origin),[local,local,local])
-    const [first,repair,world]=history.calls().map(c=>JSON.parse(c.body))
-    assert.equal(first.temperature,0)
+    assert.deepEqual(history.calls().map(c=>c.origin),[cloud,cloud,cloud])
+    const [first,repair,world]=await Promise.all(history.calls().map(async c=>JSON.parse(await bodyOf(c))))
+    assert.equal(first.model,'gpt-6.1-terra')
+    assert.equal(first.max_completion_tokens,1600)
+    assert.equal(history.firstCall().headers.authorization,'Bearer test-only')
     for(const pass of [first,repair]){
       const m=pass.messages[1].content
       assert.deepEqual(m.filter(o=>o.type==='image_url').map(o=>o.image_url.url),['data:image/jpeg;base64,'+input.jpeg])
@@ -113,7 +110,7 @@ test('workshop API request boundaries and model validation',async t=>{
   await t.test('a truncated response retries only the affected pass within the same repair budget',async()=>{
     agent.clearCallHistory()
     answer({objects:inventory})
-    intercept(local).reply(200,'{"choices":[')
+    intercept(cloud).reply(200,'{"choices":[')
     answer(design(studio.program))
     const {status,data}=await post()
     assert.equal(status,200)
@@ -121,16 +118,17 @@ test('workshop API request boundaries and model validation',async t=>{
     assert.equal(data.usage[1].interrupted,true)
     const calls=history.calls()
     assert.equal(calls.length,3)
-    assert.equal(calls[1].body,calls[2].body)
-    assert.doesNotMatch(calls[2].body,/\/9j\/AAAA/)
+    const retry=await bodyOf(calls[2])
+    assert.equal(await bodyOf(calls[1]),retry)
+    assert.doesNotMatch(retry,/\/9j\/AAAA/)
 
     agent.clearCallHistory()
-    intercept(local).reply(200,'{')
+    intercept(cloud).reply(200,'{')
     answer({})
     assert.equal((await post({inventory})).status,502)
     assert.equal(history.calls().length,2)
     agent.clearCallHistory()
-    intercept(local).reply(200,'{')
+    intercept(cloud).reply(200,'{')
     const act=await post({mode:'act',world:[]})
     assert.equal(act.status,502)
     assert.match(act.data.error,/中断/)
@@ -157,7 +155,7 @@ test('workshop API request boundaries and model validation',async t=>{
     }
   })
 
-  await t.test('a second provider can reuse corrected measurements without receiving the desktop photo',async()=>{
+  await t.test('the cloud model can reuse corrected measurements without receiving the desktop photo',async()=>{
     agent.clearCallHistory()
     for(const bad of [[],[inventory[0].slice(0,7)],studio.program.objects,[['pen','笔',0,0,0,0,0,'#000000','#ffffff']]]){
       assert.equal((await post({inventory:bad})).status,400)
@@ -191,7 +189,7 @@ test('workshop API request boundaries and model validation',async t=>{
   })
 
   await t.test('a token limit may omit final scenery, never a partial real object or requested route',async()=>{
-    const truncated=content=>intercept(local).reply(200,{choices:[{finish_reason:'length',message:{content}}]})
+    const truncated=content=>intercept(cloud).reply(200,{choices:[{finish_reason:'length',message:{content}}]})
     const snapshot={title:'森林',objects:studio.program.objects}
     const prefix=JSON.stringify(design(snapshot)).slice(0,-1)+', "extras": [["sculpt","未完成'
     truncated(prefix)
@@ -220,7 +218,7 @@ test('workshop API request boundaries and model validation',async t=>{
     assert.equal(status,200)
     assert.deepEqual(data.program.when,example.when)
     assert.equal(history.calls().length,2)
-    assert.match(JSON.parse(history.lastCall().body).messages[1].content.at(-1).text,/when/)
+    assert.match(JSON.parse(await bodyOf(history.lastCall())).messages[1].content.at(-1).text,/when/)
   })
 
   await t.test('unrequested vehicles and ride rules are stripped before checking custom parts',async()=>{
@@ -315,11 +313,21 @@ test('workshop API request boundaries and model validation',async t=>{
     assert.equal(data.usage.at(-1).adjusted,true)
   })
 
-  await t.test('a local redirect never forwards photos or falls back to another provider',async()=>{
+  await t.test('legacy photo locator uses the same cloud model and normalizes boxes',async()=>{
+    const {identify}=await import('../server/vision.mjs')
     agent.clearCallHistory()
-    intercept(local).reply(307,'',{headers:{location:cloud+'/v1/chat/completions'}})
+    answer({left:[0,100,300,600],right:null,pen:null})
+    assert.deepEqual(await identify('/9j/AAAA'),[[0,.1,.3,.6],null,null])
+    const body=JSON.parse(await bodyOf(history.firstCall()))
+    assert.equal(body.model,'gpt-6.1-terra')
+    assert.equal(body.messages[0].content[0].image_url.url,'data:image/jpeg;base64,/9j/AAAA')
+  })
+
+  await t.test('a cloud redirect never forwards photos or falls back to another provider',async()=>{
+    agent.clearCallHistory()
+    intercept(cloud).reply(307,'',{headers:{location:cloud+'/v1/chat/completions'}})
     assert.equal((await post()).status,502)
-    assert.deepEqual(history.calls().map(c=>c.origin),[local])
+    assert.deepEqual(history.calls().map(c=>c.origin),[cloud])
   })
 
   await t.test('an explicitly selected cloud action uses only the text and current world',async()=>{

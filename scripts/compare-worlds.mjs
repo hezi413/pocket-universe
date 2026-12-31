@@ -1,4 +1,4 @@
-// Synthetic tasks only. Additional providers must be explicitly selected by CLI argument.
+// Synthetic tasks only. Cloud calls consume Next Router credits.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {infer,providers} from '../server/world-agent.mjs'
 import {compile} from '../src/workshop/program.js'
@@ -14,7 +14,7 @@ const targets=process.argv.slice(2)
 if(process.env.TASK==='play')cases.push(['play','我想要一个末日的世界。白色键盘上有花朵，杯子化作净水塔。下雨时，键盘上的花变大。让机器人从杯子取水，去浇键盘上的花。','desk-2.jpg'])
 const out=process.env.BENCH_DIR||'dist/world-bench'
 mkdirSync(out,{recursive:true})
-for(const provider of targets.length?targets:['local']){
+for(const provider of targets.length?targets:['api']){
   if(!Object.hasOwn(providers,provider))throw Error('unknown provider')
   for(const [task,prompt,file] of cases){
     if(process.env.TASK && process.env.TASK!==task)continue
