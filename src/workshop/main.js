@@ -31,7 +31,8 @@ import localPhoto from '../../examples/workshop/local-photo.json'
 import apiPhoto from '../../examples/workshop/api-photo.json'
 import localDevices from '../../examples/workshop/local-devices.json'
 import apiDevices from '../../examples/workshop/api-devices.json'
-import {remix} from './projection.js'
+import {pointCommand,reshape} from './point-command.js'
+import {forms,remix} from './projection.js'
 import {showMap} from './mapping.js'
 import {alignEdges} from './photo-edges.js'
 import {bindClick,execute} from './commands.js'
@@ -368,10 +369,11 @@ function dispatch(request,scheduled=false){
   else if(paused)toast('已设置，继续播放后行动')
   else if(!scheduled)toast(['rain','bridge','erupt','flood','activate'].includes(request.op)?runtime.sim.message:'')
 }
-async function load(data,portrait,started=performance.now()){
+async function load(data,portrait,started=performance.now(),signal){
   const {program,seed}=data,spec=compile(program,seed)
   if(portrait)spec.avatar.portrait=portrait
   const next=await createRuntime(spec)
+  if(signal?.aborted){next.dispose();return false}
   takeOver()
   const previous=runtime
   view.load(next,data.jpeg)
@@ -772,7 +774,32 @@ async function submitCommand(spoken){
   if(timing&&(!delay||queue.length>=12))return report('定时范围 1～999 秒，最多同时安排 12 条')
   const text=q.slice(timing?.[0].length||0)
   const context=observation()
-  let action=intent(text,context.world,runtime.sim.game)
+  const pointed=!timing&&!runtime.spec.room&&pointCommand(text,context.world)
+  if(pointed?.op==='selectFirst'){
+    $('ask').value=''
+    return report('请先点选场景中的物件，再说一次')
+  }
+  if(pointed?.op==='reshape'){
+    const sources=runtime.spec.projection?.sources||[]
+    const item=sources.find(o=>o.id===pointed.target)
+    const name=forms[pointed.form]
+    $('ask').value=''
+    if(!item)return report('只有桌面映射中的物件可以更换造型')
+    if(item.form===pointed.form)return report('它已经是'+name+'了')
+    if(!confirm('把「'+item.sourceName+'」变成「'+name+'」？这会重新开始本局，移除自创玩法及该物件的编辑和关联任务。'))return
+    try{
+      const program=reshape(current.program,sources,item.id,pointed.form)
+      const active=beginRequest('正在变换造型')
+      try{
+        const loaded=await load({program,seed:current.seed,jpeg:current.jpeg,brief:current.brief,model:'本机改造'},runtime.spec.avatar.portrait,performance.now(),active.signal)
+        if(loaded===false)return
+      }finally{if(turn===active)cancelTurn()}
+      const next=runtime.spec.projection.sources[sources.indexOf(item)]
+      ui.select(next.id,'core')
+      return report(item.sourceName+'已变成'+name)
+    }catch(error){return report(error.message)}
+  }
+  let action=pointed||intent(text,context.world,runtime.sim.game)
   if(action&&['edit','plan','rain','jump'].includes(action.op)){
     try{checkIntent(action,text,context.world,context.state)}
     catch{action=null}

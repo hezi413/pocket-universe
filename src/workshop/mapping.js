@@ -114,6 +114,7 @@ export function showMap({spec,sim},current,dispatch,apply,onSelect){
     $('mapReadout').hidden=visible
     $('mapHelp').textContent=visible?'在实物图上拖动框选物件，轻点可移动选框。填好下方信息后应用。':help
     const o=props[index]
+    $('pointMic').hidden=visible||o?.type!=='prop'
     $('visit').hidden=adding||o.type==='link'
     $('spark').hidden=adding||o.type==='land'||!interact(o)
     $('addObject').hidden=!hasSource||props.length>=16||adding
@@ -176,6 +177,11 @@ export function showMap({spec,sim},current,dispatch,apply,onSelect){
     b.onclick=()=>choose(i)
     list.append(b)
   })
+  $('pointMic').onclick=()=>{
+    onSelect(props[index].id,'core')
+    popup.close()
+    $('mic').click()
+  }
   $('original').draggable=false
   frame.onclick=e=>{
     if(!form.hidden)return
