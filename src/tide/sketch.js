@@ -1,4 +1,5 @@
 import {clamp,defaultIsland} from './map.js'
+import {workshopVoice} from '../workshop/voice.js'
 
 const palette = [
   [/红|red/i,'#f25641'], [/黄|金|yellow|gold/i,'#ffbd36'], [/绿|green/i,'#36c89b'],
@@ -37,6 +38,17 @@ export function sketchPanel(open, commit) {
   const canvas=el('sketch'), ctx=canvas.getContext('2d'), input=el('description')
   const strokes=[]
   let pointer=null
+  const voice=workshopVoice({
+    mic:el('describeMic'),input,dictation:true,
+    icon(button,kind){
+      button.querySelector('use').setAttribute('href',kind==='cancelMic'?'#i-pause':'#i-voice')
+    },
+    toast(message){
+      paint()
+      if(message)el('ability').textContent=message
+    }
+  })
+  el('modal').addEventListener('close',voice.cancel)
   function paint() {
     ctx.clearRect(0,0,canvas.width,canvas.height)
     const spec=interpret(input.value)
@@ -55,7 +67,7 @@ export function sketchPanel(open, commit) {
       ctx.stroke()
     }
     el('eraseStroke').disabled=!strokes.length||pointer!==null
-    el('makeObject').disabled=pointer!==null||!strokes.length
+    el('makeObject').disabled=input.readOnly||pointer!==null||!strokes.length
     el('ability').textContent=strokes.length||input.value.trim()?spec.summary:'在水面画出轮廓，再描述用途。留空生成小岛。'
   }
   function resize() {

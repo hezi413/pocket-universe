@@ -8,6 +8,15 @@
     "build": "node build.mjs",
     "test": "node --test test/*.test.js"
   },
-  "dependencies": { "three": "0.180.0" },
-  "devDependencies": { "esbuild": "0.25.12" }
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.15.1",
+    "@gizmo3d/engine": "0.3.4",
+    "acorn": "8.15.0",
+    "bitecs": "0.3.40",
+    "three": "0.180.0",
+    "undici": "7.30.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
 }

@@ -1,7 +1,7 @@
 import {clamp,photoLayout} from './map.js'
 import {command} from './sim.js'
 const $=id=>document.getElementById(id)
-export function inputs({enter,changeWater,dismiss}){
+export function inputs({enter,changeWater,dismiss,fromWorkshop}){
   const canvas=$('editor'),ctx=canvas.getContext('2d'),video=$('video')
   const photo=document.createElement('canvas'),pc=photo.getContext('2d')
   let marks=[],drag=null,stream=null,request=null,id=0,rec=null,origin=''
@@ -38,10 +38,30 @@ export function inputs({enter,changeWater,dismiss}){
     pc.drawImage(src,0,0,canvas.width,canvas.height)
     marks=[[.235,.5],[.765,.5],[.34,.55],[.66,.55]].map(([x,z])=>({x,z}))
     $('editor').hidden=$('generate').hidden=false
-    const ai=location.hostname==='127.0.0.1'&&location.port!=='4175'
-    $('detect').hidden=!ai
-    guide('当前为初始标记，拖动圆点对齐实物。'+(ai?'也可用本机 Qwen2.5-VL 预填。':'此版本使用手动标定。'))
+    guide('拖动圆点对齐两本书和笔的两端。')
+    const token=id
+    if(location.protocol!=='file:'){
+      fetch('/api/models').then(res=>res.json()).then(data=>{
+        if(token===id&&data.api?.configured)$('detect').hidden=false
+      }).catch(()=>{})
+    }
     paint()
+  }
+  if(fromWorkshop){
+    history.replaceState(null,'',location.pathname)
+    const task=id
+    const image=new Image()
+    image.onload=()=>{
+      if(task===id)show(image,image.naturalWidth,image.naturalHeight,'工坊照片')
+    }
+    const unavailable=()=>{if(task===id)guide('无法读取工坊照片，请重新导入。')}
+    image.onerror=unavailable
+    try{
+      const jpeg=sessionStorage.getItem('pocket.tidePhoto')
+      sessionStorage.removeItem('pocket.tidePhoto')
+      if(jpeg?.startsWith('/9j/'))image.src='data:image/jpeg;base64,'+jpeg
+      else unavailable()
+    }catch{unavailable()}
   }
   $('import').onclick=()=>$('file').click()
   $('file').onchange=async e=>{
@@ -82,8 +102,9 @@ export function inputs({enter,changeWater,dismiss}){
     show(c,640,400,'示意图')
   }
   $('detect').onclick=async()=>{
+    if(!confirm('通过 Next Router 将这张照片发送给 gpt-6.1-terra 定位书和笔？将消耗额度。'))return
     request=new AbortController();const token=++id
-    $('detect').disabled=true;guide('本机模型正在定位书和笔，可随时拖动标记改为手动。')
+    $('detect').disabled=true;guide('云端模型正在定位书和笔，可随时拖动标记改为手动。')
     const input=document.createElement('canvas')
     input.width=input.height=980
     const q=input.getContext('2d'),r=980/Math.max(photo.width,photo.height)
@@ -91,7 +112,7 @@ export function inputs({enter,changeWater,dismiss}){
     q.fillStyle='#dad1bd';q.fillRect(0,0,980,980);q.drawImage(photo,dx,dy,980-dx*2,980-dy*2)
     try{
       const res=await fetch('/vision',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({jpeg:input.toDataURL('image/jpeg',.88).split(',')[1]}),signal:request.signal})
+        body:JSON.stringify({cloud:true,jpeg:input.toDataURL('image/jpeg',.88).split(',')[1]}),signal:request.signal})
       if(!res.ok)throw Error()
       const {boxes}=await res.json()
       if(token!==id)return
@@ -106,7 +127,7 @@ export function inputs({enter,changeWater,dismiss}){
       }
       guide('已定位 '+boxes.filter(Boolean).length+'/3 个物品。请校正书心、笔端和斜度，缺失项保留初始标记。')
       paint()
-    }catch{if(token===id)guide('本机识别不可用，请直接拖动标记校正。')}
+    }catch{if(token===id)guide('云端识别不可用，请直接拖动标记校正。')}
     finally{if(token===id)$('detect').disabled=false}
   }
   function point(e){

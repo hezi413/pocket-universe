@@ -12,7 +12,9 @@ try{display=graphics(view,$('sky'))}catch(e){$('error').hidden=false;throw e}
 let ui={},s,base,source,acc=0,last=performance.now(),toast='',until=0,drag=null,undo=[],lastPlan
 const now=()=>performance.now()*.001
 function notice(t,d=3){toast=t;until=now()+d}
-const stop=inputs({enter,changeWater,dismiss})
+const launch=new URLSearchParams(location.search)
+const fromWorkshop=location.protocol!=='file:'&&launch.has('photo')
+const stop=inputs({enter,changeWater,dismiss,fromWorkshop})
 function dismiss(){
   stop()
   ui.draw=false
@@ -238,7 +240,10 @@ function hud(){
   if(now()<until)msg=toast
   text($('message'),msg)
 }
-enter(sample(),'示例世界',true)
+if(location.protocol==='file:')$('backWorkshop').href='workshop.html'
+enter(sample(),'示例世界',!launch.has('draw'))
+if(fromWorkshop)$('photo').click()
+else if(launch.has('draw'))$('create').click()
 function frame(ts){
   const dt=Math.min(.12,Math.max(0,(ts-last)/1000));last=ts
   if(!ui.home){

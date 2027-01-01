@@ -25,6 +25,7 @@
 <header><button id="home" title="返回首页">
 <svg class="planet" viewBox="0 0 46 46"><defs><linearGradient id="orb" x2=".65" y2="1"><stop stop-color="#9bffff"/><stop offset="1" stop-color="#7672f4"/></linearGradient></defs><circle cx="22" cy="23" r="14.5" stroke="none" fill="url(#orb)"/><path d="M9 21C-15 50 52 18 40 13Q39 12 35 13" stroke="#ffdf96" stroke-width="2.9"/><path d="M34 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff5b1" stroke="none"/></svg>
 <span id="brand">Pocket Universe</span></button>
+<a id="backWorkshop" href="/workshop">世界工坊 ↗</a>
 <div class="playing top">
 <button id="compare" title="同一起点对照实验">对照</button>
 <button id="follow" title="在俯视和跟随之间切换"><svg><use href="#i-follow"/></svg><span>跟随</span></button>
@@ -73,6 +74,7 @@
 <div class="sketchBar glass">
   <p id="ability" role="status"></p>
   <div class="prompt">
+    <button id="describeMic" aria-label="说出造物用途"><svg><use href="#i-voice"/></svg></button>
     <input id="description" maxlength="96" aria-label="物体和用途" autocomplete="off" placeholder="例如，红色小船，可以载人过河">
     <button class="gold" id="makeObject" disabled>生成</button>
   </div>
@@ -96,8 +98,8 @@
 <div class="row file"><button id="import">导入照片</button><input hidden id="file" type="file" accept="image/*">
 <button id="camera">打开相机</button><button id="demo">试用示意图</button></div>
 <video id="video" hidden muted playsinline></video><canvas id="editor" hidden></canvas>
-<p id="guide" role="status"></p><div class="row bottom"><button id="detect" hidden>本机 AI 定位</button><button class="gold" id="generate" hidden>生成我的世界</button></div>
-<small>照片只在本机处理。书与笔来自标记，山路、小屋和能源站由游戏补充。</small>
+<p id="guide" role="status"></p><div class="row bottom"><button id="detect" hidden>云端 AI 定位</button><button class="gold" id="generate" hidden>生成我的世界</button></div>
+<small>手动标记在本机处理，确认 AI 定位后将上传照片。书与笔来自标记，山路、小屋和能源站由游戏补充。</small>
 </section></dialog>
 <div id="error" hidden>无法启动 3D 画面，请使用开启图形加速的 Chrome 或 Edge。</div>
 <script>/*GAME*/</script></body></html>

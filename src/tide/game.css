@@ -13,6 +13,8 @@ svg{flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:
 header,.top,.row,.entry,#controls,#mind,.cap,#paths{display:flex;align-items:center;gap:9px}
 header{position:absolute;z-index:2;left:3%;right:3%;top:3.1%;justify-content:space-between;pointer-events:none}
 header button{pointer-events:auto}
+#backWorkshop{pointer-events:auto;color:#133f52;background:#effffcce;border-radius:24px;text-decoration:none;font-size:14px;font-weight:600;padding:9px 15px}
+body:not(.welcome) #backWorkshop{display:none}
 #home{padding:0;border:0;background:transparent;color:#103d50;letter-spacing:-.6px;font-weight:780;font-size:clamp(17px,1.5vw,26px)}
 .planet{width:42px;height:42px}
 body:not(.welcome) #home:after{content:'⌄';opacity:.65;margin-left:3px}
@@ -78,6 +80,8 @@ footer{width:100%;bottom:2.3%;text-align:center;pointer-events:none}
 #sketchSample{color:var(--moon)}
 .sketchBar{bottom:3%;padding:12px 16px 16px;border-radius:20px;width:min(540px,95vw)}
 .prompt{display:flex;gap:10px}
+#describeMic{padding:0 8px;color:var(--mint)}
+#describeMic[aria-pressed=true]{color:#ffe68e}
 #makeObject{min-width:80px;border-radius:12px}
 #description{flex:1;min-width:0;padding:10px 12px;font:inherit;font-size:16px;color:white;border:1px solid #558090;background:#0c3040;border-radius:12px}
 #description:focus{outline:2px solid var(--mint)}
